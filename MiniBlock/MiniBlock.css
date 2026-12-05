@@ -1,3 +1,4 @@
+/* 全要素の余白リセットとタップ時のハイライト抑止 */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -5,6 +6,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* 画面全体を固定し、アプリ内部でレイアウト・スクロールを制御 */
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
   background-color: #181a20;
@@ -16,6 +18,7 @@ body {
   touch-action: manipulation;
 }
 
+/* PCでは横並び（左サイドバー＋右キャンバス）、スマホではメディアクエリで縦並びに切替 */
 .app-container {
   display: flex;
   height: 100vh;
@@ -150,7 +153,7 @@ body {
   background-color: #692c2c;
 }
 
-/* --- カラーグリッド --- */
+/* --- カラーパレットグリッド（PC: 9列） --- */
 .color-grid {
   display: grid;
   grid-template-columns: repeat(9, 1fr);
@@ -199,6 +202,7 @@ body {
   transition: background-color 0.12s, border-color 0.12s;
 }
 
+/* 「選択解除」と「削除」は横幅いっぱいの1行表示にする */
 .shape-item[data-shape="__neutral__"],
 .shape-item[data-shape="__delete__"] {
   flex-direction: row;
@@ -270,10 +274,11 @@ body {
   width: 100%;
   height: 100%;
   display: block;
-  touch-action: none; /* スマホでのピンチズームや画面スクロールのブラウザ干渉を無効化 */
+  /* タッチ操作時のブラウザ標準スクロール・ピンチズームを無効化し、自前ジェスチャーを優先 */
+  touch-action: none;
 }
 
-/* --- 上部HUD（ズーム・角度・水平回転バー） --- */
+/* --- 上部HUD（クイック操作・ズーム・角度・回転バー） --- */
 .canvas-hud {
   position: absolute;
   top: 10px;
@@ -343,7 +348,7 @@ body {
   display: none;
 }
 
-/* --- ドラッグゴースト --- */
+/* --- ドラッグ配置ゴースト --- */
 .drag-ghost {
   position: fixed;
   display: none;
@@ -365,14 +370,14 @@ body {
     flex-direction: column;
   }
 
-  /* キャンバスを上部に大きく表示 */
+  /* 上部にキャンバスを大きく配置 */
   .canvas-area {
     order: 1;
     flex: 1;
     min-height: 48%;
   }
 
-  /* サイドバーを下部ボトムパレットに変形 */
+  /* 下部にタブ切り替え式のツールパレットを配置 */
   .sidebar {
     order: 2;
     width: 100%;
@@ -388,7 +393,7 @@ body {
     display: none;
   }
 
-  /* タブ切り替えバーを表示 */
+  /* スマホ用タブバーを表示 */
   .mobile-tabs {
     display: flex;
     gap: 6px;
@@ -413,7 +418,7 @@ body {
     border-color: #fbc531;
   }
 
-  /* 選択中のタブだけ表示 */
+  /* 選択中のタブパネルのみ表示 */
   .tab-panel {
     display: none;
     overflow-y: auto;
@@ -427,19 +432,18 @@ body {
     display: flex;
   }
 
-  /* カラーグリッドをスマホ指タップしやすい6列に調整 */
+  /* 指でタップしやすい6列カラーグリッド */
   .color-grid {
     grid-template-columns: repeat(6, 1fr);
     gap: 6px;
   }
 
-  /* パーツアイテムをタップしやすい高さに調整 */
   .shape-item {
     padding: 7px 8px;
     font-size: 11.5px;
   }
 
-  /* 上部HUDをスマホ幅にコンパクト化 */
+  /* スマホ幅に収まるコンパクトHUD */
   .canvas-hud {
     top: 6px;
     padding: 4px 6px;
@@ -463,7 +467,7 @@ body {
     font-size: 11px;
   }
 
-  /* ヒント文言をスマホ用に切り替え */
+  /* スマホ向け操作ヒントへ切り替え */
   .hint-pc {
     display: none;
   }

@@ -2,27 +2,31 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <!-- スマホでのダブルタップ拡大やピンチによる画面全体の拡大・縮小を防ぎ、アプリ操作に集中させる -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>MiniBlock - お城・建築ブロックエディタ</title>
   <link rel="stylesheet" href="MiniBlock.css">
 </head>
 <body>
   <div class="app-container">
-    <!-- 左サイドバー（PC）／下部ボトムシート（スマホ自動切替） -->
+    <!-- =====================================================================
+         操作パネル領域（PCでは左サイドバー、スマホ幅860px以下では下部ボトムパレットに自動切替）
+         メニュー順：1.土台サイズ → 2.カラー → 3.パーツ形状 → 4.操作・ファイル → 5.お城プリセット
+         ===================================================================== -->
     <aside class="sidebar">
       <div class="sidebar-header">
         <h1>🏯 MiniBlock</h1>
         <p class="subtitle">アイソメトリック建築エディタ</p>
       </div>
 
-      <!-- スマホ用タブ切り替えバー（PCではCSSで非表示） -->
+      <!-- スマホ表示時に切り替えるタブバー（PC表示時はCSSで非表示） -->
       <nav class="mobile-tabs" aria-label="ツール切り替え">
         <button type="button" class="mobile-tab-btn active" data-tab="shapes">🧱 パーツ</button>
         <button type="button" class="mobile-tab-btn" data-tab="colors">🎨 カラー</button>
         <button type="button" class="mobile-tab-btn" data-tab="settings">⚙️ 設定・城</button>
       </nav>
 
-      <!-- 1. 土台サイズ（PCでは一番上・スマホ時は「設定・城」タブ内の一番上） -->
+      <!-- 1. 土台サイズ設定（建築敷地の幅X・奥行Zを4〜64マスで指定） -->
       <div class="settings-group tab-panel" data-tab-content="settings">
         <section class="panel">
           <h2>1. 土台サイズ (4〜64)</h2>
@@ -34,7 +38,7 @@
         </section>
       </div>
 
-      <!-- 2. カラーパレット（素材・色を先に選ぶ） -->
+      <!-- 2. カラーパレット（先に素材・色を選び、その色でパーツを積む流れ） -->
       <section class="panel tab-panel" data-tab-content="colors">
         <div class="panel-title-row">
           <h2>2. カラー（素材）</h2>
@@ -43,7 +47,7 @@
         <div id="color-grid" class="color-grid"></div>
       </section>
 
-      <!-- 3. パーツ形状（選んだ色で積み上げる形を選ぶ） -->
+      <!-- 3. パーツ形状一覧（選んだ色で配置するブロック形状・向き・削除・選択解除を操作） -->
       <section class="panel tab-panel active" data-tab-content="shapes">
         <div class="panel-title-row">
           <h2>3. パーツ形状</h2>
@@ -53,9 +57,9 @@
         <div id="shape-list" class="shape-list"></div>
       </section>
 
-      <!-- 4. 操作・ファイル＆お城プリセット（誤操作防止のため一番下に配置） -->
+      <!-- 4〜5. 操作・ファイル＆お城プリセット（誤操作防止のためプリセットを一番下に配置） -->
       <div class="settings-group tab-panel" data-tab-content="settings">
-        <!-- 編集・データ操作 -->
+        <!-- アンドゥ・全消去・JSON保存/読込 -->
         <section class="panel">
           <h2>操作・ファイル</h2>
           <div class="btn-row">
@@ -69,22 +73,28 @@
           <input type="file" id="file-input" accept=".json" style="display: none;">
         </section>
 
-        <!-- お城プリセット（一番下） -->
+        <!-- サンプル建築プリセット -->
         <section class="panel">
-          <h2>お城プリセット</h2>
+          <h2>建築プリセット</h2>
           <div class="btn-row">
             <button id="btn-preset-jp" class="btn btn-accent">🏯 日本城</button>
             <button id="btn-preset-eu" class="btn btn-accent">🏰 西洋城</button>
+          </div>
+          <div class="btn-row" style="margin-top: 6px;">
+            <button id="btn-preset-house" class="btn btn-accent">🏡 日本家屋</button>
+            <button id="btn-preset-shrine" class="btn btn-accent">⛩️ 神社</button>
           </div>
         </section>
       </div>
     </aside>
 
-    <!-- メインキャンバス領域 -->
+    <!-- =====================================================================
+         メインキャンバス領域（3D風の等角投影ブロックを描画するエリア）
+         ===================================================================== -->
     <main class="canvas-area">
-      <!-- 上部HUD：クイック操作・ズーム・見下ろし角度・水平回転 -->
+      <!-- 上部HUD：クイック操作・ズーム・見下ろし角度・水平回転バー -->
       <div class="canvas-hud">
-        <!-- スマホでもすぐ押せるクイック操作ボタン -->
+        <!-- スマホや作業中にもすぐ押せるクイック操作ボタン -->
         <div class="hud-group">
           <button type="button" id="btn-hud-undo" class="btn btn-hud-mini" title="元に戻す (Ctrl+Z)" disabled>↩ 戻す</button>
           <button type="button" id="btn-hud-dir" class="btn btn-hud-mini" title="パーツ向き回転 (R)">↻ 向き</button>
@@ -92,6 +102,7 @@
 
         <div class="hud-divider"></div>
 
+        <!-- ズーム倍率操作 -->
         <div class="hud-group">
           <span class="hud-label-pc">ズーム: </span><strong id="zoom-level-text">100%</strong>
           <button id="btn-zoom-out" class="btn btn-hud-mini" title="縮小">－</button>
@@ -100,6 +111,7 @@
 
         <div class="hud-divider"></div>
 
+        <!-- 見下ろし角度（ピッチ角：0°真横〜30°標準〜90°真上） -->
         <div class="hud-group" title="見下ろし角度（Shift+上下ドラッグ / 2本指上下ドラッグ）">
           <span>角度: <strong id="pitch-level-text">30° (標準)</strong></span>
           <input type="range" id="slider-pitch" class="hud-slider" min="0" max="90" step="1" value="30">
@@ -110,6 +122,7 @@
 
         <div class="hud-divider"></div>
 
+        <!-- 水平回転角度（ヨー角：0°〜360°） -->
         <div class="hud-group" title="水平回転角度（Shift+左右ドラッグ / 2本指左右ドラッグ）">
           <span>回転: <strong id="yaw-level-text">45° (標準)</strong></span>
           <input type="range" id="slider-yaw" class="hud-slider" min="0" max="360" step="1" value="45">
@@ -124,9 +137,10 @@
         <button id="btn-zoom-reset" class="btn btn-hud-mini" title="ズーム・角度・回転を初期位置に戻す">リセット</button>
       </div>
 
+      <!-- ブロック描画用キャンバス -->
       <canvas id="canvas" width="1280" height="860"></canvas>
 
-      <!-- 下部操作ガイド（PC・スマホ自動切替） -->
+      <!-- 下部操作ガイド（PC・スマホで表示文言を自動切替） -->
       <div class="canvas-footer-hint hint-pc">
         クリック: 配置 / ホイール: ズーム / Space+ドラッグ: 移動 / Shift+ドラッグ or 矢印キー: 角度・回転 / R: パーツ向き / D: 削除 / Esc: 選択解除
       </div>
@@ -136,7 +150,7 @@
     </main>
   </div>
 
-  <!-- ドラッグ配置用ゴースト -->
+  <!-- パーツリストからのドラッグ＆ドロップ配置中に追従するフローティング表示 -->
   <div id="drag-ghost" class="drag-ghost"></div>
 
   <script src="MiniBlock.js"></script>
