@@ -121,3 +121,20 @@ button,
     background-color: #fff;
     cursor: pointer;
 }
+
+/* コントロールエリア（ボタンとメッセージの横並び配置） */
+.control_area {
+    display: flex;          /* 子要素を横並びにする */
+    align-items: center;    /* ボタンの高さに対して文字を上下中央に揃える */
+}
+
+/* メッセージが長くなってもボタンが横に縮まないように固定 */
+.control_area .menu_button {
+    flex-shrink: 0;
+}
+
+/* メッセージ表示エリア */
+#messageArea {
+    font-weight: bold;      /* 文字を太字にする */
+    margin-left: 12px;      /* ギブアップボタンとの間に余白を空ける */
+}

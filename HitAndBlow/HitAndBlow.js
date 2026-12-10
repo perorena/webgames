@@ -168,54 +168,67 @@ function startAct(){
         makeNumber();
         // ボタン無効
         buttonOFF();
+        // プレイ中の案内メッセージに切り替え
+        showMessage('重複しない ' + digitNum + '桁の数字を選んでください。', '#333');    }
+}
+
+// 正解を最上段（0#1）に表示する
+function showAnswer(){
+    let cell = document.getElementById('0#1');
+    cell.textContent = '';
+    for(let k = 0; k < digitNum; k++){
+        cell.textContent = cell.textContent + questionNumber[k].toString() + ' ';
     }
 }
 
 // ギブアップアクション
 function giveupAct(){
     // 正解表示
-    let idString = '0#1';
-    let cell = document.getElementById(idString);
-    cell.textContent = '';
-    for(let k = 0; k < digitNum; k++){
-        cell.textContent = cell.textContent + questionNumber[k].toString() + '　';
-    }
+    showAnswer();
     // ボタン有効
     buttonON();
+    // ギブアップ
+    showMessage('ギブアップしました。START でリセットできます。', 'dimgray');
 }
 
-// ボタンON
+// ボタンON（待機中・終了後：START有効 / ギブアップ・数字入力無効）
 function buttonON(){
     let startButton = document.getElementById('start');
-    startButton.enabled = true;
     startButton.disabled = false;
     let digitRadio1 = document.getElementById('radio1');
-    digitRadio1.enabled = true;
     digitRadio1.disabled = false;
     let digitRadio2 = document.getElementById('radio2');
-    digitRadio2.enabled = true;
     digitRadio2.disabled = false;
-    //　ギブアップはON,OFF逆
+
+    // ギブアップと数字selectはON,OFF逆（無効化）
     let giveupButton = document.getElementById('giveup');
-    giveupButton.enabled = false;
     giveupButton.disabled = true;
+    setSelectDisabled(true);
 }
 
-// ボタンOFF
+// ボタンOFF（プレイ中：START無効 / ギブアップ・数字入力有効）
 function buttonOFF(){
     let startButton = document.getElementById('start');
-    startButton.enabled = false;
     startButton.disabled = true;
     let digitRadio1 = document.getElementById('radio1');
-    digitRadio1.enabled = false;
     digitRadio1.disabled = true;
     let digitRadio2 = document.getElementById('radio2');
-    digitRadio2.enabled = false;
     digitRadio2.disabled = true;
-    //　ギブアップはON,OFF逆
+
+    // ギブアップと数字selectはON,OFF逆（有効化）
     let giveupButton = document.getElementById('giveup');
-    giveupButton.enabled = true;
     giveupButton.disabled = false;
+    setSelectDisabled(false);
+}
+
+// 数字selectの有効・無効を一括切り替え
+function setSelectDisabled(isDisabled){
+    for(let k = 0; k < digitNum; k++){
+        let select = document.getElementById(MyAnswer + k.toString());
+        if(select){
+            select.disabled = isDisabled;
+        }
+    }
 }
 
 // 問題作成
@@ -249,8 +262,15 @@ function getRandomInt(min, max) {
 // 推理数字の設定
 // 入力完了後自動判定
 function setNumber(num){
+    /*
     if(questionNumber.length != digitNum){
         alert('スタ―トボタンをクリックして、自分が解く問題を作成してください！');
+        clearInputBox(MyAnswer);
+        return;
+    }
+    */
+    if(questionNumber.length != digitNum){
+        showMessage('スタートボタンをクリックして、問題を作成してください！', 'crimson');
         clearInputBox(MyAnswer);
         return;
     }
@@ -266,10 +286,13 @@ function setNumber(num){
         if(check != '' && check == num){
             //alert('同じ数字！');
             document.getElementById(activeInputId).value = '';
+            showMessage('同じ数字は選べません！', 'crimson');
             return;
         }
     }
     document.getElementById(activeInputId).value = num;
+    // 重複エラーが出ていた場合は元の案内に戻す
+    showMessage('重複しない ' + digitNum + '桁の数字を選んでください。', '#333');
 
     // 判定
     if(checkInputComplete(MyAnswer)){
@@ -332,8 +355,10 @@ function hantei(){
     // 入力ボックスクリア
     clearInputBox(MyAnswer);
 
+    /*
     // 正解表示
     if(r.hit === digitNum){
+        showAnswer();
         buttonON();
         alert('おめでとう！正解です！');
     } else {
@@ -344,7 +369,20 @@ function hantei(){
             giveupAct();
         }
     }
-
+    */
+    // 正解表示
+    if(r.hit === digitNum){
+        showAnswer();
+        buttonON();
+        showMessage('おめでとう！正解です！', 'royalblue');
+    } else {
+        // 10行で終わり
+        if(historyRow >= 11) {
+            showMessage('残念でした... 正解は上の数字です。', 'dimgray');
+            // 強制ギブアップ
+            giveupAct();
+        }
+    }
 }
 
 // 入力ボックスクリア
@@ -371,7 +409,6 @@ function checkInputComplete(strid){
 function onLoad(){
     // グリッドの動的作成
     drawingTable();
-
     // ボタンアクション
     makeButtonAction();
 }
@@ -380,33 +417,40 @@ function onLoad(){
 function drawingTable(){
     // 初期化
     resetData();
-
-    // ボタン有効
-    buttonON();
-
     // 表示サイズの計算
     zoomCalc();
-
     // 問題の動的作成
     makeTable('mainScreen');
+    // ボタン有効
+    buttonON();
 }
 
 // 初期化
 function resetData(){
+    // メッセージをクリア
+    showMessage('');
     // アクティブinput
     activeInputId = '';
-
     // 問題
     questionNumber = [];
-
     // 履歴表示行
     historyRow = 1;
-
     // 桁数設定
     for (let k = 0; k < digitNumber.length; k++){
         if (digitNumber.item(k).checked){
             digitNum = Number(digitNumber.item(k).value);
         }
+    }
+    // 待機中の案内メッセージを表示
+    showMessage('桁数を選んで START を押してください。', '#333');
+}
+
+// メッセージ表示（文字と色を指定）
+function showMessage(text, color = 'black'){
+    let msgArea = document.getElementById('messageArea');
+    if(msgArea){
+        msgArea.textContent = text;
+        msgArea.style.color = color;
     }
 }
 
