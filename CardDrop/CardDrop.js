@@ -28,8 +28,8 @@ checkOnePair
 */
 
 const CrLf = '\n\r';
-const GameoverImageSrc = './img/gameover.png';
-const ClearImageSrc = './img/clear.png';
+//const GameoverImageSrc = './img/gameover.png';
+//const ClearImageSrc = './img/clear.png';
 const NormalSpeed = 1.5;
 const HighSpeed = 6.0;
 
@@ -41,7 +41,7 @@ class Config{
     static SCREEN_H = 1008;  // CARD_H * 7 cssのmainScreen heightと同じ数値に
     static FALLING = 'falling';
     static FIXED = 'fixed';
-    static MAX_CARD = 53;   // 利用するカード数 51:数字カードのみ 52:ジョーカー含む  53:ジョーカーと裏含む
+    static MAX_CARD = 51;   // 利用するカード数 51:数字カードのみ 52:ジョーカー含む  53:ジョーカーと裏含む
     static SPACE = -1;  // スペース
     static COL_MAX = 4; // 5 - 1
     static ROW_MAX = 6; // 7 - 1
@@ -102,6 +102,9 @@ let RequestAnimationFrameID = null;
 // 得点
 let score = 0;
 
+// ゲームオーバーフラグ初期化
+let isGameOver = false;
+
 // ズーム値
 let zoom = 1.0;
 
@@ -124,6 +127,8 @@ window.addEventListener('orientationchange', zoomCalc);
 // ロードイベント関数
 // **********************
 function onLoad(){
+/*
+    // 画像なし・HTMLオーバーレイ表示に変更したためDOM生成は不要
     // ゲームオーバーイメージ
     let gameoverImageDiv = document.getElementById('gameoverImage');
     gameoverImageDiv.style.display = 'none';
@@ -145,6 +150,7 @@ function onLoad(){
     cimg.style.left = '20px';
     cimg.style.width = (Config.SCREEN_W * 0.8).toString() + 'px';
     clearImageDiv.appendChild(cimg);
+*/
 
 /*
     // カードクラス配列
@@ -204,11 +210,11 @@ function getRandomInt(min, max) {
 
 // 初期化
 function init(){
-    // ゲームオーバーイメージ
+    // ゲームオーバー表示を隠す
     let gameoverImageDiv = document.getElementById('gameoverImage');
     gameoverImageDiv.style.display = 'none';
 
-        // クリアイメージ
+    // クリア表示を隠す
     let clearImageDiv = document.getElementById('clearImage');
     clearImageDiv.style.display = 'none';
 
@@ -218,6 +224,12 @@ function init(){
     while(parent.firstChild){
         parent.removeChild(parent.firstChild);
     }
+
+    // 役完成時のポップアップ用要素をmainScreen内に作成
+    let popup = document.createElement('div');
+    popup.setAttribute('id', 'yakuPopup');
+    popup.setAttribute('class', 'yaku_popup');
+    parent.appendChild(popup);
 
     // カードクラスを保管（52枚、ジョーカー、裏）
     CardDataArray = [];
@@ -283,10 +295,55 @@ function init(){
 
     // 得点
     score = 0;
+
+    // ゲームオーバーフラグ
+    isGameOver = false;
+}
+
+// ゲームオーバー画面を表示（最終スコア・メッセージ付き）
+function showGameover(){
+    isGameOver = true;
+    let msg = document.getElementById('gameoverMessage');
+    msg.innerHTML = 'カードがいっぱいになりました<br>最終得点：' + score + '点<br>（カード数：' + CardList.length + ' / ' + ShuffleCardList.length + '枚）';
+    let gi = document.getElementById('gameoverImage');
+    gi.style.display = 'flex';
+}
+
+// クリア画面を表示（最終スコア・メッセージ付き）
+function showClear(){
+    let msg = document.getElementById('clearMessage');
+    msg.innerHTML = 'おめでとう！全カードクリア！<br>最終得点：' + score + '点';
+    let ci = document.getElementById('clearImage');
+    ci.style.display = 'flex';
+}
+
+// 役が完成した時に役名と点数をポップアップ表示
+function showYakuPopup(yakuResults){
+    let popup = document.getElementById('yakuPopup');
+    if(!popup) return;
+
+    // 成立した役をテキスト化（連鎖時は複数行で表示）
+    let lines = [];
+    for(let i = 0; i < yakuResults.length; i++){
+        lines.push(yakuResults[i].name + '！ +' + yakuResults[i].point + '点');
+    }
+    if(yakuResults.length >= 2){
+        lines.unshift('★ ' + yakuResults.length + '連鎖！ ★');
+    }
+    popup.innerHTML = lines.join('<br>');
+
+    // アニメーションを最初から再生させる
+    popup.classList.remove('show');
+    void popup.offsetWidth;
+    popup.classList.add('show');
 }
 
 // メインループ
 function mainLoop(){
+    // ゲームオーバーなら何もしない
+    if(isGameOver) return;
+
+    /*
     // すべてのカードを表示したら、クリアとする
     if(CardList.length > Config.MAX_CARD){
         //alert('クリア！');
@@ -294,9 +351,15 @@ function mainLoop(){
         ci.style.display = 'block';
         return;
     }
+    */
     // ゲームオーバーまでループ
     // アクティブなカードがあるか
     if(activeCard() == false){
+        // すべてのカードを出し切り、着地も完了したらクリアとする
+        if(ShuffleCardListIndex + 1 >= ShuffleCardList.length){
+            showClear();
+            return;
+        }
         // ない
         // 同じ番号は使わない
         ShuffleCardListIndex = ShuffleCardListIndex + 1;
@@ -326,6 +389,9 @@ function mainLoop(){
     }
     // 落下
     cardDropping();
+
+    // 落下処理の中でゲームオーバーになったらループ予約せず終了
+    if(isGameOver) return;
 
     // 処理を繰り返す
     if(RequestAnimationFrameID == null){
@@ -378,8 +444,7 @@ function cardDropping(){
         
         // 枠外（画面上部オーバー）で固定された場合はゲームオーバー処理へ
         if(ActiveCardRow < 0){
-            let gi = document.getElementById('gameoverImage');
-            gi.style.display = 'block';
+            showGameover();
             if(RequestAnimationFrameID != null){
                 cancelAnimationFrame(RequestAnimationFrameID);
                 RequestAnimationFrameID = null;
@@ -404,10 +469,10 @@ function cardDropping(){
         // 役のチェック
         lineYaku();
 
-        // 0行目（最上段）まで埋まっていたらゲームオーバー判定
-        if(ActiveCardRow == 0){
-            let gi = document.getElementById('gameoverImage');
-            gi.style.display = 'block';
+        // 0行目（最上段）にカードが残っていたらゲームオーバー判定
+        // （役が揃って消えた場合はゲーム続行）
+        if(FixedCardList[0][ActiveCardColumn] !== Config.SPACE){
+            showGameover();
             return;
         }
 
@@ -556,6 +621,10 @@ function makeButtonAction(){
         event.preventDefault();
         acceleration = NormalSpeed;
     });
+    downButton.addEventListener('touchcancel', function(event){
+        event.preventDefault();
+        acceleration = NormalSpeed;
+    });
     downButton.addEventListener('mousedown', function(event){
         event.preventDefault();
         acceleration = HighSpeed;
@@ -620,6 +689,11 @@ function makeButtonAction(){
 // 矢印アクション
 // 左右の動きは、列ごとに移動させる
 function arrowAction(action){
+    // ゲームオーバー中やクリア画面表示中は操作を無効化
+    if(isGameOver) return;
+    let clearImageDiv = document.getElementById('clearImage');
+    if(clearImageDiv && clearImageDiv.style.display === 'flex') return;
+
     let id = CardDataArray[ActiveCardNumber].suit + CardDataArray[ActiveCardNumber].number;
     let img = document.getElementById(id);
     let y = parseFloat(img.style.top.replace('px',''));  // 文字列を数値に変換
@@ -655,7 +729,7 @@ function arrowAction(action){
             acceleration = HighSpeed;
             break;
         case 'ArrowUp':
-            lineYaku();
+            //lineYaku();
             break;
     }
 }
@@ -712,8 +786,6 @@ function getActiveCardRow(y){
     return j;
 }
 
-// どこかの1行が5枚になったタイミングでその行の役をチェックする
-function lineYaku(){
     // テストデータ作成
     /*
     let testdata = [];
@@ -802,7 +874,90 @@ function lineYaku(){
     alert('TwoPair : ' + checkTwoPair(testdata));
     */
 
-    // 【解説】最下行（インデックス6）から上に向かって、各行に5枚のカードが揃っているかを1列ずつスキャンします。
+// どこかの1行が5枚になったタイミングでその行の役をチェックする
+function lineYaku(){
+    let isDeleted = true;
+    let yakuResults = []; // 完成した役と点数の履歴
+
+    // 役が消えて上のカードが落ちた場合、連鎖がなくなるまで下から繰り返しチェックする
+    while(isDeleted){
+        isDeleted = false;
+
+        // 左下から右へサーチ
+        for(let i = FixedCardList.length - 1; 0 <= i; i--){
+            let checkData = [];
+            DeleteCardList = [];
+            for(let j = 0; j < FixedCardList[i].length; j++){
+                let k = FixedCardList[i][j];
+                if(k != Config.SPACE){
+                    checkData.push(CardDataArray[k]);
+                } else {
+                    break;
+                }
+            }
+
+            if(checkData.length == 5){
+                let matched = false;
+                if(checkRoyalFlush(checkData)){
+                    score = score + 30;
+                    yakuResults.push({ name: 'ロイヤルフラッシュ', point: 30 });
+                    matched = true;
+                } else if(checkStraightFlush(checkData)){
+                    score = score + 25;
+                    yakuResults.push({ name: 'ストレートフラッシュ', point: 25 });
+                    matched = true;
+                } else if(checkFourKind(checkData)){
+                    score = score + 20;
+                    yakuResults.push({ name: 'フォーカード', point: 20 });
+                    matched = true;
+                } else if(checkFullHouse(checkData)){
+                    score = score + 15;
+                    yakuResults.push({ name: 'フルハウス', point: 15 });
+                    matched = true;
+                } else if(checkFlush(checkData)){
+                    score = score + 10;
+                    yakuResults.push({ name: 'フラッシュ', point: 10 });
+                    matched = true;
+                } else if(checkStraight(checkData)){
+                    score = score + 6;
+                    yakuResults.push({ name: 'ストレート', point: 6 });
+                    matched = true;
+                } else if(checkThreeKind(checkData)){
+                    score = score + 4;
+                    yakuResults.push({ name: 'スリーカード', point: 4 });
+                    matched = true;
+                } else if(checkTwoPair(checkData)){
+                    score = score + 2;
+                    yakuResults.push({ name: 'ツーペア', point: 2 });
+                    matched = true;
+                } else if(checkOnePair(checkData)){
+                    score = score + 1;
+                    yakuResults.push({ name: 'ワンペア', point: 1 });
+                    matched = true;
+                }
+
+                // 役が成立していたらカードを削除・落下させ、再度一番下の行からチェックし直す
+                if(matched){
+                    checkDeleteCard();
+                    isDeleted = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    // 役が完成していたらポップアップを表示
+    if(yakuResults.length > 0){
+        showYakuPopup(yakuResults);
+    }
+
+    // クリア時も含めて最新の得点表示を反映
+    let check = document.getElementById('checkText');
+    check.innerText = 'カード数：' + CardList.length + '     得点：' + score;
+}
+/*
+function lineYaku(){
+    // 最下行（インデックス6）から上に向かって、各行に5枚のカードが揃っているかを1列ずつスキャンします。
     // 左下から右へサーチ
     for(let i = FixedCardList.length - 1; 0 <= i; i--){
         let checkData = [];
@@ -817,7 +972,7 @@ function lineYaku(){
                 break;
             }
         }
-        // 【解説】横一列に5枚すべての隙間が埋まっていた場合、高得点のポーカー役から順番にチェックをかけます。
+        // 横一列に5枚すべての隙間が埋まっていた場合、高得点のポーカー役から順番にチェックをかけます。
         if(checkData.length == 5){
             if(checkRoyalFlush(checkData)){
                 //alert('RoyalFlush');
@@ -862,6 +1017,7 @@ function lineYaku(){
         }
     }
 }
+*/
 
 // ハイカード：役なしの状態
 function highCard(cards){
@@ -884,6 +1040,10 @@ function checkNumber(cards, number){
 
 // 連番かどうか
 function checkConsecutiveNumbers(cards){
+    // 10・J・Q・K・A の並びはストレートとして扱う
+    if(checkNumber(cards, '10') && checkNumber(cards, '11') && checkNumber(cards, '12') && checkNumber(cards, '13') && checkNumber(cards, '01')){
+        return true;
+    }
     let copycards = cards.slice(0, cards.length);   // コピー
     //alert('ソート前');
     //highCard(copycards);
@@ -1090,7 +1250,7 @@ function checkDeleteCard(){
         for(let i = FixedCardList.length - 1; 0 <= i; i--){
             for(let j = 0; j < FixedCardList[i].length; j++){
                 if(FixedCardList[i][j] == Config.SPACE){
-                    if(i - 1 > 0){
+                    if(i - 1 >= 0){
                         if(FixedCardList[i - 1][j] > Config.SPACE){
                             // 上にカードがあったら交換
                             FixedCardList[i][j] = FixedCardList[i - 1][j];
@@ -1112,6 +1272,7 @@ function checkDeleteCard(){
 function zoomCalc(){
     // 表示サイズの計算
     let mainScreen = document.getElementById('mainScreen');
+    let screenWrapper = document.getElementById('screenWrapper');
     let bw = window.innerWidth;
     let bh = window.innerHeight - 250;
     let gridw = Config.SCREEN_W;
@@ -1127,8 +1288,14 @@ function zoomCalc(){
     //alert("bw=" + bw + "  gridw=" + gridw * zoom + "  bh=" + bh + " gridh=" + gridh * zoom + " zoom=" + zoom);
     if(zoom < 0 || zoom > 1) zoom = 1.0;
 
-    mainScreen.style.transformOrigin = 'top left';
-    mainScreen.style.transform ='scale(' + zoom.toString() + ',' + zoom.toString() + ')';
+    // 上中央を基準に縮小することで常に左右中央を維持
+    mainScreen.style.transformOrigin = 'top center';
+    mainScreen.style.transform = 'scale(' + zoom.toString() + ',' + zoom.toString() + ')';
+
+    // 縮小後の高さに合わせて外枠の高さを調整（下の余白・スクロール防止）
+    if(screenWrapper){
+        screenWrapper.style.height = (gridh * zoom).toString() + 'px';
+    }
 }
 
 /*

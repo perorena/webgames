@@ -23,10 +23,24 @@
                 </td>
             </tr>
         </table>
-        <span id="checkText"></span>
-        <div id="gameoverImage"></div>
-        <div id="clearImage"></div>
-        <div id="mainScreen"></div>
+        <div id="checkText"></div>
+        <!-- ゲームオーバー・クリア表示（テキスト＋スコアのオーバーレイ表示） -->
+        <div id="gameoverImage" class="result_overlay">
+            <div class="result_box gameover_box">
+                <div class="result_title">GAME OVER</div>
+                <div id="gameoverMessage" class="result_message"></div>
+            </div>
+        </div>
+        <div id="clearImage" class="result_overlay">
+            <div class="result_box clear_box">
+                <div class="result_title">GAME CLEAR!</div>
+                <div id="clearMessage" class="result_message"></div>
+            </div>
+        </div>
+        <!-- カードフィールドを中央揃えにするためのラッパー -->
+        <div id="screenWrapper">
+            <div id="mainScreen"></div>
+        </div>
         <!-- 操作ボタンを画面下部に固定する要素として分離 -->
         <div class="button_container">
             <button id="lbtn" class="menu_button" type="button" value="←"><img src="../img/w.png"></button>
