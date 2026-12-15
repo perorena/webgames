@@ -28,8 +28,6 @@ checkOnePair
 */
 
 const CrLf = '\n\r';
-//const GameoverImageSrc = './img/gameover.png';
-//const ClearImageSrc = './img/clear.png';
 const NormalSpeed = 1.5;
 const HighSpeed = 6.0;
 
@@ -105,6 +103,9 @@ let score = 0;
 // ゲームオーバーフラグ初期化
 let isGameOver = false;
 
+// ゲーム開始フラグ（初回ロード時はSTARTボタン待ち）
+let isStarted = false;
+
 // ズーム値
 let zoom = 1.0;
 
@@ -127,31 +128,6 @@ window.addEventListener('orientationchange', zoomCalc);
 // ロードイベント関数
 // **********************
 function onLoad(){
-/*
-    // 画像なし・HTMLオーバーレイ表示に変更したためDOM生成は不要
-    // ゲームオーバーイメージ
-    let gameoverImageDiv = document.getElementById('gameoverImage');
-    gameoverImageDiv.style.display = 'none';
-    let gimg = document.createElement('img');
-    gimg.setAttribute('id', 'goimage');
-    gimg.src = GameoverImageSrc;
-    gimg.style.top = '100px';
-    gimg.style.left = '20px';
-    gimg.style.width = (Config.SCREEN_W * 0.8).toString() + 'px';
-    gameoverImageDiv.appendChild(gimg);
-
-    // クリアイメージ
-    let clearImageDiv = document.getElementById('clearImage');
-    clearImageDiv.style.display = 'none';
-    let cimg = document.createElement('img');
-    cimg.setAttribute('id', 'cimage');
-    cimg.src = ClearImageSrc;
-    cimg.style.top = '100px';
-    cimg.style.left = '20px';
-    cimg.style.width = (Config.SCREEN_W * 0.8).toString() + 'px';
-    clearImageDiv.appendChild(cimg);
-*/
-
 /*
     // カードクラス配列
     let card = null;
@@ -177,7 +153,7 @@ function onLoad(){
     init();
 
     // メインループ
-    mainLoop();
+    //mainLoop();
 
     //ボタンアクション設定
     makeButtonAction();
@@ -298,6 +274,9 @@ function init(){
 
     // ゲームオーバーフラグ
     isGameOver = false;
+
+    // 得点表示を初期化
+    updateScoreDisplay();
 }
 
 // ゲームオーバー画面を表示（最終スコア・メッセージ付き）
@@ -315,6 +294,12 @@ function showClear(){
     msg.innerHTML = 'おめでとう！全カードクリア！<br>最終得点：' + score + '点';
     let ci = document.getElementById('clearImage');
     ci.style.display = 'flex';
+}
+
+// カード数・得点の表示を更新
+function updateScoreDisplay(){
+    document.getElementById('cardCount').innerText = CardList.length;
+    document.getElementById('scoreText').innerText = score;
 }
 
 // 役が完成した時に役名と点数をポップアップ表示
@@ -343,15 +328,6 @@ function mainLoop(){
     // ゲームオーバーなら何もしない
     if(isGameOver) return;
 
-    /*
-    // すべてのカードを表示したら、クリアとする
-    if(CardList.length > Config.MAX_CARD){
-        //alert('クリア！');
-        let ci = document.getElementById('clearImage');
-        ci.style.display = 'block';
-        return;
-    }
-    */
     // ゲームオーバーまでループ
     // アクティブなカードがあるか
     if(activeCard() == false){
@@ -441,7 +417,7 @@ function cardDropping(){
     if(nextY >= maxY){
         // 限界座標ピッタリに位置を修正
         ActiveCardRow = targetRow;
-        
+
         // 枠外（画面上部オーバー）で固定された場合はゲームオーバー処理へ
         if(ActiveCardRow < 0){
             showGameover();
@@ -485,96 +461,9 @@ function cardDropping(){
     img.style.top = nextY.toString() + 'px';
 
     // 得点表示
-    let check = document.getElementById('checkText');
-    check.innerText = 'カード数：' + CardList.length + '     得点：' + score;
-}
-/*
-// 落下
-// (x,y) x:j   y:i
-function cardDropping(){
-    // 落とす
-    let id = CardDataArray[ActiveCardNumber].suit + CardDataArray[ActiveCardNumber].number;
-    let img = document.getElementById(id);
-    let y = parseFloat(img.style.top.replace('px',''));  // 文字列を数値に変換
-    //let x = parseFloat(img.style.left.replace('px',''));  // 文字列を数値に変換
-    ActiveCardRow = getActiveCardRow(y);
-
-    if(y > (Config.SCREEN_H - Config.CARD_H)){
-        // アクティブカードが最後まで落ちたとき 6行目
-        //alert('LINE4 :: ActiveCardRow=' + ActiveCardRow + '   ActiveCardColumn=' + ActiveCardColumn + '  ' + FixedCardList[ActiveCardRow][ActiveCardColumn]);
-        //alert('cardDrawing  status = ' + CardDataArray[ActiveCardNumber].status + '  suit = ' + CardDataArray[ActiveCardNumber].suit + '  number = ' + CardDataArray[ActiveCardNumber].number + '  ActiveCardNumber= ' + ActiveCardNumber);
-        CardDataArray[ActiveCardNumber].status = Config.FIXED;
-        //CardDataArray[ActiveCardNumber].fixedrow = ActiveCardRow;
-        //CardDataArray[ActiveCardNumber].fixedcol = ActiveCardColumn;
-        FixedCardList[ActiveCardRow][ActiveCardColumn] = ActiveCardNumber;
-        // 行固定
-        setActiveCardY(img, ActiveCardRow);
-        // 列固定
-        setActiveCardX(img, ActiveCardColumn);
-        // カード落下を止める
-        if(RequestAnimationFrameID != null){
-            cancelAnimationFrame(RequestAnimationFrameID);
-            RequestAnimationFrameID = null;
-        }
-        // 役のチェック
-        lineYaku();
-        // メインループ
-        mainLoop();
-        return;
-    } else if(ActiveCardRow < Config.ROW_MAX){
-        // アクティブカードが5行目～0行目のとき
-        // 真下の行にカードがあれば固定
-        for(let i = Config.ROW_MAX; i > 0; i--){
-            if(FixedCardList[i][ActiveCardColumn] > -1 && y >= Config.CARD_H * (i - 1)){
-                //alert('LINE :: ActiveCardRow=' + ActiveCardRow + '   ActiveCardColumn=' + ActiveCardColumn + '  ' + FixedCardList[ActiveCardRow][ActiveCardColumn]);
-                //alert('cardDrawing  status = ' + CardDataArray[ActiveCardNumber].status + '  suit = ' + CardDataArray[ActiveCardNumber].suit + '  number = ' + CardDataArray[ActiveCardNumber].number + '  ActiveCardNumber= ' + ActiveCardNumber);
-                CardDataArray[ActiveCardNumber].status = Config.FIXED;
-                //CardDataArray[ActiveCardNumber].fixedrow = ActiveCardRow;
-                //CardDataArray[ActiveCardNumber].fixedcol = ActiveCardColumn;
-                FixedCardList[ActiveCardRow][ActiveCardColumn] = ActiveCardNumber;
-                // 行固定
-                setActiveCardY(img, ActiveCardRow);
-                // 列固定
-                setActiveCardX(img, ActiveCardColumn);
-
-                // カード落下を止める
-                if(RequestAnimationFrameID != null){
-                    cancelAnimationFrame(RequestAnimationFrameID);
-                    RequestAnimationFrameID = null;
-                }
-                // 役のチェック
-                lineYaku();
-                if(ActiveCardRow == 0){
-                    let str = "";
-                    for(let i = 0; i < FixedCardList.length; i++){
-                        //alert('FixedCardList[i].length=' + FixedCardList[i].length);
-                        str = str + FixedCardList[i] + CrLf;
-                        //for(let j = 0; j < FixedCardList[i].length; j++){
-                        //    alert('i=' + i + '   j=' + j + '  ' + FixedCardList[i][j]);
-                        //}
-                    }
-                    //alert('ゲームオーバー' + CrLf + str);
-                    let gi = document.getElementById('gameoverImage');
-                    gi.style.display = 'block';
-                    return;
-                }
-                // メインループ
-                mainLoop();
-                return;
-            }
-        }
-    }
-    // アクティブカードを落とす
-    // 落下速度
-    let dy = dropSpeed * acceleration;
-    img.style.top = (y + dy).toString() + 'px';
-
-    // 得点表示
-    let check = document.getElementById('checkText');
-    check.innerText = 'カード数：' + CardList.length + '     得点：' + score;
+    updateScoreDisplay();
 
 }
-*/
 
 // キーが戻ったとき
 function keyUp(event){
@@ -639,58 +528,33 @@ function makeButtonAction(){
         arrowAction('ArrowRight');
     });
 
+    // スタートボタン
+    let startButton = document.getElementById('startBtn');
+    startButton.addEventListener('click', function(event){
+        document.getElementById('startOverlay').style.display = 'none';
+        acceleration = NormalSpeed;
+        isStarted = true;
+        mainLoop();
+    });
+
     // やり直す
     let resetButton = document.getElementById('reset');
     resetButton.addEventListener('click', function(event){
+        document.getElementById('startOverlay').style.display = 'none';
         RequestAnimationFrameID = null;
         init();
+        isStarted = true;
         mainLoop();
     });
+
 }
-
-/*
-function makeButtonAction(){
-    let leftButton = document.getElementById('lbtn');
-    let downButton = document.getElementById('dbtn');
-    let rightButton = document.getElementById('rbtn');
-
-    leftButton.addEventListener('click', function(event){
-        arrowAction('ArrowLeft');
-    });
-
-    // タッチデバイスとPCのマウス操作で分岐
-    const isTouch = ('ontouchend' in window);
-    const startEvent = isTouch ? 'touchstart' : 'mousedown';
-    const endEvent = isTouch ? 'touchend' : 'mouseup';
-
-    downButton.addEventListener(startEvent, function(event){
-        event.preventDefault();
-        acceleration = 6.0;
-    });
-
-    downButton.addEventListener(endEvent, function(event){
-        event.preventDefault();
-        acceleration = 1.0;
-    });
-
-    rightButton.addEventListener('click', function(event){
-        arrowAction('ArrowRight');
-    });
-
-    let resetButton = document.getElementById('reset');
-    resetButton.addEventListener('click', function(event){
-        RequestAnimationFrameID = null;
-        init();
-        mainLoop();
-    });
-}
-*/
 
 // 矢印アクション
 // 左右の動きは、列ごとに移動させる
 function arrowAction(action){
-    // ゲームオーバー中やクリア画面表示中は操作を無効化
-    if(isGameOver) return;
+    // ゲーム開始前・ゲームオーバー中・クリア画面表示中は操作を無効化
+    if(!isStarted || isGameOver) return;
+
     let clearImageDiv = document.getElementById('clearImage');
     if(clearImageDiv && clearImageDiv.style.display === 'flex') return;
 
@@ -952,72 +816,9 @@ function lineYaku(){
     }
 
     // クリア時も含めて最新の得点表示を反映
-    let check = document.getElementById('checkText');
-    check.innerText = 'カード数：' + CardList.length + '     得点：' + score;
+    updateScoreDisplay();
+
 }
-/*
-function lineYaku(){
-    // 最下行（インデックス6）から上に向かって、各行に5枚のカードが揃っているかを1列ずつスキャンします。
-    // 左下から右へサーチ
-    for(let i = FixedCardList.length - 1; 0 <= i; i--){
-        let checkData = [];
-        DeleteCardList = [];
-        for(let j = 0; j < FixedCardList[i].length; j++){
-            let k = FixedCardList[i][j];
-            //alert('i=' + i + '   j=' + j + '   card=' + k);
-            //if(k != Config.SPACE) alert('cardDrawing  status = ' + CardDataArray[k].status + '  suit = ' + CardDataArray[k].suit + '  number = ' + CardDataArray[k].number);
-            if(k != Config.SPACE){
-                checkData.push(CardDataArray[k]);
-            } else {
-                break;
-            }
-        }
-        // 横一列に5枚すべての隙間が埋まっていた場合、高得点のポーカー役から順番にチェックをかけます。
-        if(checkData.length == 5){
-            if(checkRoyalFlush(checkData)){
-                //alert('RoyalFlush');
-                score = score + 30;
-                checkDeleteCard();
-            } else if(checkStraightFlush(checkData)){
-                //alert('StraightFlush');
-                score = score + 25;
-                checkDeleteCard();
-            } else if(checkFourKind(checkData)){
-                //alert('Four of a Kind');
-                score = score + 20;
-                checkDeleteCard();
-            } else if(checkFullHouse(checkData)){
-                //alert('FullHouse');
-                score = score + 15;
-                checkDeleteCard();
-            } else if(checkFlush(checkData)){
-                //alert('Flush');
-                score = score + 10;
-                checkDeleteCard();
-            } else if(checkStraight(checkData)){
-                //alert('Straight');
-                score = score + 6;
-                checkDeleteCard();
-            } else if(checkThreeKind(checkData)){
-                //alert('Three of a Kind');
-                score = score + 4;
-                checkDeleteCard();
-            } else if(checkTwoPair(checkData)){
-                //alert('TwoPair');
-                score = score + 2;
-                checkDeleteCard();
-            } else if(checkOnePair(checkData)){
-                //alert('OnePair');
-                score = score + 1;
-                checkDeleteCard();
-            }
-            else {
-                //highCard(checkData);
-            }
-        }
-    }
-}
-*/
 
 // ハイカード：役なしの状態
 function highCard(cards){

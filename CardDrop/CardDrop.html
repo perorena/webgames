@@ -23,23 +23,37 @@
                 </td>
             </tr>
         </table>
-        <div id="checkText"></div>
-        <!-- ゲームオーバー・クリア表示（テキスト＋スコアのオーバーレイ表示） -->
-        <div id="gameoverImage" class="result_overlay">
-            <div class="result_box gameover_box">
-                <div class="result_title">GAME OVER</div>
-                <div id="gameoverMessage" class="result_message"></div>
-            </div>
-        </div>
-        <div id="clearImage" class="result_overlay">
-            <div class="result_box clear_box">
-                <div class="result_title">GAME CLEAR!</div>
-                <div id="clearMessage" class="result_message"></div>
-            </div>
+        <div id="checkText">
+            <span class="status_item">カード数：<span id="cardCount" class="status_value">0</span></span>
+            <span class="status_item">得点：<span id="scoreText" class="status_value">0</span></span>
         </div>
         <!-- カードフィールドを中央揃えにするためのラッパー -->
         <div id="screenWrapper">
             <div id="mainScreen"></div>
+            <!-- スタート画面オーバーレイ（盤面エリアのみを覆う） -->
+            <div id="startOverlay" class="result_overlay" style="display: flex;">
+                <div class="result_box start_box">
+                    <div class="result_title">CARD DROP</div>
+                    <div class="result_message">
+                        ← → で移動 ／ ↓ で落下加速<br>
+                        横1列（5枚）にポーカーの役を揃えて消そう！
+                    </div>
+                    <button id="startBtn" class="start_button" type="button">START</button>
+                </div>
+            </div>
+            <!-- ゲームオーバー・クリア表示 -->
+            <div id="gameoverImage" class="result_overlay">
+                <div class="result_box gameover_box">
+                    <div class="result_title">GAME OVER</div>
+                    <div id="gameoverMessage" class="result_message"></div>
+                </div>
+            </div>
+            <div id="clearImage" class="result_overlay">
+                <div class="result_box clear_box">
+                    <div class="result_title">GAME CLEAR!</div>
+                    <div id="clearMessage" class="result_message"></div>
+                </div>
+            </div>
         </div>
         <!-- 操作ボタンを画面下部に固定する要素として分離 -->
         <div class="button_container">

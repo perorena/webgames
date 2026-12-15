@@ -108,18 +108,18 @@ button,
     flex-shrink: 0; /* 勝手に幅が縮まないように固定 */
 }
 
-/* ゲームオーバー・クリア共通オーバーレイ（画面中央に自動フィット） */
+/* スタート・ゲームオーバー・クリア共通オーバーレイ（盤面エリアのみ覆う） */
 .result_overlay {
     display: none; /* 初期状態は非表示 */
-    position: fixed;
+    position: absolute; /* fixed から absolute に変更 */
     top: 0;
     left: 0;
     width: 100%;
-    height: calc(100% - 75px); /* 下部ボタンエリアを除いた領域 */
+    height: 100%;
     background-color: rgba(0, 0, 0, 0.65);
     justify-content: center;
     align-items: center;
-    z-index: 90; /* 操作ボタン(100)より下、盤面より上 */
+    z-index: 90;
 }
 
 /* 終了画面のカード風パネル */
@@ -219,18 +219,61 @@ img.card_size{
     height: 144px; /* CARD_H */
 }
 
-/* カード数・得点表示（中央揃え） */
+/* カード数・得点表示（中央揃え・2つの枠に分離） */
 #checkText {
-    text-align: center;
+    display: flex;
+    justify-content: center;
+    gap: 16px; /* カード数と得点の間隔 */
+    margin-bottom: 8px;
+}
+
+.status_item {
+    background-color: #f0f2f8;
+    border: 1px solid #bbc;
+    border-radius: 8px;
+    padding: 4px 14px;
     font-weight: bold;
-    margin-bottom: 6px;
+    font-size: 15px;
+    color: #333;
+}
+
+.status_value {
+    font-size: 17px;
+    color: #1a4fa3;
 }
 
 /* メインスクリーンを中央に配置する外枠 */
 #screenWrapper {
+    position: relative; /* オーバーレイの基準位置にする */
     display: flex;
     justify-content: center;
     width: 100%;
     overflow: hidden; /* 縮小前の480px幅による横はみ出しを防止 */
 }
 
+/* スタート画面の枠とタイトル */
+.start_box {
+    border: 4px solid #3b82f6;
+}
+
+.start_box .result_title {
+    color: #1d4ed8;
+}
+
+/* STARTボタン */
+.start_button {
+    margin-top: 18px;
+    padding: 12px 44px;
+    font-size: 20px;
+    font-weight: bold;
+    color: #fff;
+    background-color: #2563eb;
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.4);
+}
+
+.start_button:active {
+    transform: scale(0.96);
+}
