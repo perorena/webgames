@@ -1,3 +1,8 @@
+/* セルの基本サイズ（JSのzoomCalcで画面幅に合わせて自動調整されます） */
+:root {
+    --cell-size: 50px;
+}
+
 /* メインテーブル*/
 #main_table{
     width: 100%;
@@ -34,11 +39,16 @@
 
 /* 問題選択 */
 #number {
-    height: 185px;
     vertical-align: top;
     border: 1px solid #000;
     margin: 0px;
-    padding: 0px;
+    padding: 4px;
+}
+
+/* 難易度一覧テーブル */
+.level_table td {
+    text-align: center;
+    padding: 1px 6px;
 }
 
 /* メニューボタンなど */
@@ -75,6 +85,13 @@ button,
     font-size: medium;
 }
 
+/* ゲーム盤面エリア（大きいステージは横スクロール可能にする） */
+#mainScreen {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 6px;
+}
+
 /* 地雷テーブル */
 #jiraiGrid {
     padding: 0px;
@@ -82,11 +99,8 @@ button,
     /*border-collapse: collapse;*/ /* この設定では上手くいかない */
     border-collapse: separate;
     border-spacing: 0px; /* separate の場合の間隔は border-spacing の値になる */
-    /*text-align: center;
-	vertical-align: middle;*/
     table-layout: fixed;
-    width: 100px;
-    height: 100px;
+    width: max-content;
     user-select: none;
     -ms-user-select: none;
     -webkit-user-select: none;
@@ -96,10 +110,14 @@ button,
 #jiraiGrid td {
     margin: 0px;
     padding: 0px;
-    width: 100px;
-    height: 100px;
+    width: var(--cell-size);
+    height: var(--cell-size);
+    font-size: calc(var(--cell-size) * 0.55);
+    font-weight: bold;
     text-align: center;
-	vertical-align: middle;
+    vertical-align: middle;
+    box-sizing: border-box;
+    cursor: pointer;
 }
 
 /* 地雷と旗 */
@@ -110,7 +128,9 @@ button,
 .sg {
     display: block;
     position: absolute;
-    top: 5px;
-    left: 5px;
-    width: 90px;
+    top: 5%;
+    left: 5%;
+    width: 90%;
+    height: 90%;
+    pointer-events: none; /* 画像自体がクリック判定を邪魔しないようにする */
 }

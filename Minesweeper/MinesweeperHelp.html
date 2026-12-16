@@ -74,9 +74,9 @@
             background-color: white;
         }
         /* 本編の colorName に合わせた数字の色 */
-        .n1 { color: slategray; }
-        .n2 { color: yellowgreen; }
-        .n3 { color: deepskyblue; }
+        .n1 { color: #0000FF; }
+        .n2 { color: #008000; }
+        .n3 { color: #FF0000; }
 
         .arrow {
             font-size: 18px;
@@ -102,7 +102,7 @@
         </tr>
         <tr>
             <td id="explanation">
-                隠された地雷（<img src="../img/jirai.png" class="inline_icon" alt="地雷">）を踏まないように、数字をヒントにして<b>地雷のないすべてのマスを開く</b>推理パズルゲームです。<br>
+                隠された地雷（<img class="inline_icon icon-jirai" alt="地雷">）を踏まないように、数字をヒントにして<b>地雷のないすべてのマスを開く</b>推理パズルゲームです。<br>
 
                 <div class="section_title">1. 基本ルール</div>
                 ・灰色のマスをクリック（タップ）するとマスが開きます。<br>
@@ -115,7 +115,7 @@
                     <table class="mini_board">
                         <tr>
                             <td class="open n1">1</td>
-                            <td class="flag"><img src="../img/flag_rainbow.png" alt="旗"></td>
+                            <td class="flag"><img class="icon-flag" alt="旗"></td>
                             <td class="open n1">1</td>
                             <td class="open"></td>
                         </tr>
@@ -142,7 +142,7 @@
                     <table class="mini_board">
                         <tr>
                             <td class="open n1">1</td>
-                            <td class="mine"><img src="../img/jirai.png" alt="地雷"></td>
+                            <td class="mine"><img class="icon-jirai" alt="地雷"></td>
                             <td class="open n1">1</td>
                             <td class="open"></td>
                         </tr>
@@ -156,7 +156,7 @@
                             <td class="open"></td>
                             <td class="open"></td>
                             <td class="open n1">1</td>
-                            <td class="mine"><img src="../img/jirai.png" alt="地雷"></td>
+                            <td class="mine"><img class="icon-jirai" alt="地雷"></td>
                         </tr>
                         <tr>
                             <td class="open"></td>
@@ -167,12 +167,12 @@
                     </table>
                 </div>
                 <span style="font-size: 13px;">※周囲に地雷が1つもないマス（空白）を開くと、隣り合う安全なマスが一気に連鎖して開きます。<br>
-                ※地雷（<img src="../img/jirai.png" class="inline_icon" alt="地雷">）のマスを開いてしまうとゲームオーバーです。</span><br>
+                ※地雷（<img class="inline_icon icon-jirai" alt="地雷">）のマスを開いてしまうとゲームオーバーです。</span><br>
 
-                <div class="section_title">2. 旗（<img src="../img/flag_rainbow.png" class="inline_icon" alt="旗">）の立て方・消し方</div>
-                ・地雷があると推理したマスには、目印として<b>「旗（<img src="../img/flag_rainbow.png" class="inline_icon" alt="旗">）」</b>を立てることができます。<br>
+                <div class="section_title">2. 旗（<img class="inline_icon icon-flag" alt="旗">）の立て方・消し方</div>
+                ・地雷があると推理したマスには、目印として<b>「旗（<img class="inline_icon icon-flag" alt="旗">）」</b>を立てることができます。<br>
                  <b>・パソコンの場合</b>：マスの上で<b>右クリック</b><br>
-                 <b>・スマホ・タブレットの場合</b>：マスを<b>長押し</b>（0.2秒ほど押し続けて離す）<br>
+                 <b>・スマホ・タブレットの場合</b>：マスを<b>長押し</b>（約0.5秒押し続けると旗が立ちます）<br>
                 ・旗が立っているマスは誤ってクリックしても開かないため、安全ストッパーになります。もう一度右クリック（または長押し）すると旗を消せます。<br>
 
                 <div class="section_title">3. いろいろな遊び方・攻略のコツ</div>
@@ -181,12 +181,62 @@
                 ・<b>難易度を上げて挑戦</b>：上のプルダウンから問題番号を大きくすると、盤面が広くなり地雷の数も増えてスリルが増します。<br>
 
                 <div class="section_title">4. 画面の見方とボタン</div>
-                ・[RESET]ボタンをクリック（タップ）すると最初からやり直す事ができます。<br>
-                ・1手目を開いたあと、[回答]ボタンを押すと地雷の正解位置をすべて表示できます。<br><br>
+                ・[RESET]ボタンをクリック（タップ）すると最初からやり直すことができます。<br>
+                ・1手目を開いたあと、[ANSWER]ボタンを押すと地雷の正解位置をすべて表示できます。<br><br>
 
                 <button class="transition_button" onclick='window.close()'>閉じる</button>
             </td>
         </tr>
     </table>
+
+    <!-- 本編と同じSVGアイコンを各img要素にセット -->
+    <script>
+        function svgToDataUrl(svg) {
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.trim());
+        }
+
+        const JiraiImageSrc = svgToDataUrl(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+          <g stroke="#222" stroke-width="10" stroke-linecap="round">
+            <line x1="50" y1="10" x2="50" y2="90"/>
+            <line x1="10" y1="50" x2="90" y2="50"/>
+            <line x1="22" y1="22" x2="78" y2="78"/>
+            <line x1="78" y1="22" x2="22" y2="78"/>
+          </g>
+          <circle cx="50" cy="50" r="28" fill="#222"/>
+          <circle cx="40" cy="39" r="7" fill="#fff" opacity="0.8"/>
+        </svg>
+        `);
+
+        const FlagImageSrc = svgToDataUrl(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="rainbow" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ff3b30"/>
+              <stop offset="20%" stop-color="#ff9500"/>
+              <stop offset="40%" stop-color="#ffcc00"/>
+              <stop offset="60%" stop-color="#34c759"/>
+              <stop offset="80%" stop-color="#007aff"/>
+              <stop offset="100%" stop-color="#af52de"/>
+            </linearGradient>
+          </defs>
+          <g fill="#ffffff" stroke="#ffffff" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+            <rect x="38" y="78" width="46" height="9" rx="4"/>
+            <rect x="48" y="71" width="26" height="9" rx="3"/>
+            <rect x="58" y="14" width="7" height="62" rx="3"/>
+            <polygon points="60,15 18,35 60,55"/>
+          </g>
+          <g fill="#f5b000" stroke="#7a5200" stroke-width="1.5">
+            <rect x="38" y="78" width="46" height="9" rx="4"/>
+            <rect x="48" y="71" width="26" height="9" rx="3"/>
+            <rect x="58" y="14" width="7" height="62" rx="3"/>
+          </g>
+          <polygon points="60,15 18,35 60,55" fill="url(#rainbow)" stroke="#7a5200" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+        `);
+
+        document.querySelectorAll('.icon-jirai').forEach(img => img.src = JiraiImageSrc);
+        document.querySelectorAll('.icon-flag').forEach(img => img.src = FlagImageSrc);
+    </script>
 </body>
 </html>

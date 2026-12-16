@@ -24,182 +24,34 @@ let jiraiNumberArray = [];
 let gridRowCol;
 let gridData = [];
 let jiraiNumber;
-//-------------------------------------------------------------------------------
-// No.1（4 x 4マス、地雷2個）
-// データ
-gridRowCol = 4;
-gridData = [];
-for(let i = 0; i < gridRowCol; i++){
-    gridData[i] = [];
-    for(let j = 0; j < gridRowCol; j++){
-        gridData[i][j] = 0;
-    }
-}
-// 地雷の個数
-jiraiNumber = 2;
-// 配列に登録
-gridRowColArray.push(gridRowCol);
-gridDataArray.push(gridData);
-jiraiNumberArray.push(jiraiNumber);
 
-//-------------------------------------------------------------------------------
-// No.2（5 x 5マス、地雷3個）
-// データ
-gridRowCol = 5;
-gridData = [];
-for(let i = 0; i < gridRowCol; i++){
-    gridData[i] = [];
-    for(let j = 0; j < gridRowCol; j++){
-        gridData[i][j] = 0;
-    }
-}
-// 地雷の個数
-jiraiNumber = 3;
-// 配列に登録
-gridRowColArray.push(gridRowCol);
-gridDataArray.push(gridData);
-jiraiNumberArray.push(jiraiNumber);
+// ステージ設定一覧（マス数と地雷数）
+const stageSettings = [
+    { size: 4,   mines: 2 },    // No.1（4 x 4マス、地雷2個）
+    { size: 5,   mines: 3 },    // No.2（5 x 5マス、地雷3個）
+    { size: 6,   mines: 5 },    // No.3（6 x 6マス、地雷5個）
+    { size: 7,   mines: 7 },    // No.4（7 x 7マス、地雷7個）
+    { size: 8,   mines: 8 },    // No.5（8 x 8マス、地雷8個）
+    { size: 9,   mines: 10 },   // No.6（9 x 9マス、地雷10個）
+    { size: 16,  mines: 40 },   // No.7（16 x 16マス、地雷40個）
+    { size: 22,  mines: 99 },   // No.8（22 x 22マス、地雷99個）
+    { size: 50,  mines: 500 },  // No.9（50 x 50マス、地雷500個）
+    { size: 100, mines: 2000 }  // No.10（100 x 100マス、地雷2000個）
+];
 
-//-------------------------------------------------------------------------------
-// No.3（6 x 6マス、地雷5個）
-// データ
-gridRowCol = 6;
-gridData = [];
-for(let i = 0; i < gridRowCol; i++){
-    gridData[i] = [];
-    for(let j = 0; j < gridRowCol; j++){
-        gridData[i][j] = 0;
+// 各ステージの初期データを配列に登録
+for (let stage of stageSettings) {
+    gridRowCol = stage.size;
+    gridData = [];
+    for (let i = 0; i < gridRowCol; i++) {
+        gridData[i] = [];
+        for (let j = 0; j < gridRowCol; j++) {
+            gridData[i][j] = 0;
+        }
     }
-}
-// 地雷の個数
-jiraiNumber = 5;
-// 配列に登録
-gridRowColArray.push(gridRowCol);
-gridDataArray.push(gridData);
-jiraiNumberArray.push(jiraiNumber);
+    jiraiNumber = stage.mines;
 
-//-------------------------------------------------------------------------------
-// No.4（7 x 7マス、地雷7個）
-// データ
-gridRowCol = 7;
-gridData = [];
-for(let i = 0; i < gridRowCol; i++){
-    gridData[i] = [];
-    for(let j = 0; j < gridRowCol; j++){
-        gridData[i][j] = 0;
-    }
+    gridRowColArray.push(gridRowCol);
+    gridDataArray.push(gridData);
+    jiraiNumberArray.push(jiraiNumber);
 }
-// 地雷の個数
-jiraiNumber = 7;
-// 配列に登録
-gridRowColArray.push(gridRowCol);
-gridDataArray.push(gridData);
-jiraiNumberArray.push(jiraiNumber);
-
-//-------------------------------------------------------------------------------
-// No.5（8 x 8マス、地雷8個）
-// データ
-gridRowCol = 8;
-gridData = [];
-for(let i = 0; i < gridRowCol; i++){
-    gridData[i] = [];
-    for(let j = 0; j < gridRowCol; j++){
-        gridData[i][j] = 0;
-    }
-}
-// 地雷の個数
-jiraiNumber = 8;
-// 配列に登録
-gridRowColArray.push(gridRowCol);
-gridDataArray.push(gridData);
-jiraiNumberArray.push(jiraiNumber);
-
-//-------------------------------------------------------------------------------
-// No.6（9 x 9マス、地雷10個）
-// データ
-gridRowCol = 9;
-gridData = [];
-for(let i = 0; i < gridRowCol; i++){
-    gridData[i] = [];
-    for(let j = 0; j < gridRowCol; j++){
-        gridData[i][j] = 0;
-    }
-}
-// 地雷の個数
-jiraiNumber = 10;
-// 配列に登録
-gridRowColArray.push(gridRowCol);
-gridDataArray.push(gridData);
-jiraiNumberArray.push(jiraiNumber);
-
-//-------------------------------------------------------------------------------
-// No.7（16 x 16マス、地雷40個）
-// データ
-gridRowCol = 16;
-gridData = [];
-for(let i = 0; i < gridRowCol; i++){
-    gridData[i] = [];
-    for(let j = 0; j < gridRowCol; j++){
-        gridData[i][j] = 0;
-    }
-}
-// 地雷の個数
-jiraiNumber = 40;
-// 配列に登録
-gridRowColArray.push(gridRowCol);
-gridDataArray.push(gridData);
-jiraiNumberArray.push(jiraiNumber);
-
-//-------------------------------------------------------------------------------
-// No.8（22 x 22マス、地雷99個）
-// データ
-gridRowCol = 22;
-gridData = [];
-for(let i = 0; i < gridRowCol; i++){
-    gridData[i] = [];
-    for(let j = 0; j < gridRowCol; j++){
-        gridData[i][j] = 0;
-    }
-}
-// 地雷の個数
-jiraiNumber = 99;
-// 配列に登録
-gridRowColArray.push(gridRowCol);
-gridDataArray.push(gridData);
-jiraiNumberArray.push(jiraiNumber);
-
-//-------------------------------------------------------------------------------
-// No.9（50 x 50マス、地雷500個）
-// データ
-gridRowCol = 50;
-gridData = [];
-for(let i = 0; i < gridRowCol; i++){
-    gridData[i] = [];
-    for(let j = 0; j < gridRowCol; j++){
-        gridData[i][j] = 0;
-    }
-}
-// 地雷の個数
-jiraiNumber = 500;
-// 配列に登録
-gridRowColArray.push(gridRowCol);
-gridDataArray.push(gridData);
-jiraiNumberArray.push(jiraiNumber);
-
-//-------------------------------------------------------------------------------
-// No.10（100 x 100マス、地雷2000個）
-// データ
-gridRowCol = 100;
-gridData = [];
-for(let i = 0; i < gridRowCol; i++){
-    gridData[i] = [];
-    for(let j = 0; j < gridRowCol; j++){
-        gridData[i][j] = 0;
-    }
-}
-// 地雷の個数
-jiraiNumber = 2000;
-// 配列に登録
-gridRowColArray.push(gridRowCol);
-gridDataArray.push(gridData);
-jiraiNumberArray.push(jiraiNumber);
