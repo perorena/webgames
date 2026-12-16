@@ -303,7 +303,7 @@ function updateScoreDisplay(){
 }
 
 // 役が完成した時に役名と点数をポップアップ表示
-function showYakuPopup(yakuResults){
+function showYakuPopup(yakuResults, totalComboBonus){
     let popup = document.getElementById('yakuPopup');
     if(!popup) return;
 
@@ -313,7 +313,7 @@ function showYakuPopup(yakuResults){
         lines.push(yakuResults[i].name + '！ +' + yakuResults[i].point + '点');
     }
     if(yakuResults.length >= 2){
-        lines.unshift('★ ' + yakuResults.length + '連鎖！ ★');
+        lines.unshift('★ ' + yakuResults.length + '連鎖！コンボ +' + totalComboBonus + '点 ★');
     }
     popup.innerHTML = lines.join('<br>');
 
@@ -321,6 +321,53 @@ function showYakuPopup(yakuResults){
     popup.classList.remove('show');
     void popup.offsetWidth;
     popup.classList.add('show');
+}
+
+// スート（上）と数字（下）のテキストカード（div）を生成
+function createCardElement(cardIndex){
+    let data = CardDataArray[cardIndex];
+    let cardDiv = document.createElement('div');
+    cardDiv.classList.add('playing_card');
+
+    // スート判定
+    let suitSymbol = '';
+    let suitClass = '';
+    switch(data.suit){
+        case 'spade':
+            suitSymbol = '♠';
+            suitClass = 'suit_spade';
+            break;
+        case 'heart':
+            suitSymbol = '♥';
+            suitClass = 'suit_heart';
+            break;
+        case 'diamond':
+            suitSymbol = '♦';
+            suitClass = 'suit_diamond';
+            break;
+        case 'club':
+            suitSymbol = '♣';
+            suitClass = 'suit_club';
+            break;
+    }
+    if(suitClass !== ''){
+        cardDiv.classList.add(suitClass);
+    }
+
+    // 数字の表示変換（'01'〜'13' を A, 2〜10, J, Q, K に変換）
+    let numVal = Number(data.number);
+    let numText = numVal.toString();
+    if(numVal === 1) numText = 'A';
+    else if(numVal === 11) numText = 'J';
+    else if(numVal === 12) numText = 'Q';
+    else if(numVal === 13) numText = 'K';
+
+    // 上段：スート、下段：数字を配置
+    cardDiv.innerHTML =
+        '<div class="card_suit">' + suitSymbol + '</div>' +
+        '<div class="card_num">' + numText + '</div>';
+
+    return cardDiv;
 }
 
 // メインループ
@@ -343,17 +390,15 @@ function mainLoop(){
         // 新しいカードの追加
         CardList.push(ActiveCardNumber);
 
-        // img要素作成
-        let img = document.createElement('img');
+        // テキストカード要素（div）作成
+        let img = createCardElement(ActiveCardNumber);
         let id = CardDataArray[ActiveCardNumber].suit + CardDataArray[ActiveCardNumber].number;
         img.setAttribute('id', id);
-        img.setAttribute('class', 'card_size');
         img.style.position = 'absolute';
         img.style.top = '0px';
         ActiveCardColumn = 2;
         setActiveCardX(img, ActiveCardColumn);
         //img.style.left = (Config.CARD_W * 2).toString() + 'px';
-        img.src = CardDataArray[ActiveCardNumber].imgsrc;
         CardDataArray[ActiveCardNumber].status = Config.FALLING;
         //alert('cardDrawing  status = ' + CardDataArray[ActiveCardNumber].status + '  suit = ' + CardDataArray[ActiveCardNumber].suit + '  number = ' + CardDataArray[ActiveCardNumber].number + '  ActiveCardNumber= ' + ActiveCardNumber);
 
@@ -742,6 +787,7 @@ function getActiveCardRow(y){
 function lineYaku(){
     let isDeleted = true;
     let yakuResults = []; // 完成した役と点数の履歴
+    let totalComboBonus = 0; // 連鎖コンボボーナスの合計
 
     // 役が消えて上のカードが落ちた場合、連鎖がなくなるまで下から繰り返しチェックする
     while(isDeleted){
@@ -802,6 +848,12 @@ function lineYaku(){
 
                 // 役が成立していたらカードを削除・落下させ、再度一番下の行からチェックし直す
                 if(matched){
+                    // 2連鎖目以降はコンボボーナスを加算（2連鎖目:+2点, 3連鎖目:+4点...）
+                    if(yakuResults.length >= 2){
+                        let bonus = (yakuResults.length - 1) * 2;
+                        score = score + bonus;
+                        totalComboBonus = totalComboBonus + bonus;
+                    }
                     checkDeleteCard();
                     isDeleted = true;
                     break;
@@ -812,12 +864,11 @@ function lineYaku(){
 
     // 役が完成していたらポップアップを表示
     if(yakuResults.length > 0){
-        showYakuPopup(yakuResults);
+        showYakuPopup(yakuResults, totalComboBonus);
     }
 
     // クリア時も含めて最新の得点表示を反映
     updateScoreDisplay();
-
 }
 
 // ハイカード：役なしの状態
@@ -1116,3 +1167,4 @@ function cardNumberCheck(number){
     return surplus + 1;
 }
 */
+

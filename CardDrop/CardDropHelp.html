@@ -46,11 +46,29 @@
             background-color: #f0f0f0;
         }
         .mini_board td.falling {
-            background-color: #fffde7;
-            border: 2px dashed #e65100;
+            border: 2px dashed #2563eb;
         }
-        .spade, .club { color: #111; }
-        .heart, .diamond { color: #d32f2f; }
+        /* 本編と同じ4色スートカラー（♠濃紺・♥赤・♦オレンジ・♣緑） */
+        .spade {
+            color: #1e293b;
+            background-color: #f8fafc !important;
+            border-color: #334155 !important;
+        }
+        .heart {
+            color: #dc2626;
+            background-color: #fef2f2 !important;
+            border-color: #ef4444 !important;
+        }
+        .diamond {
+            color: #ea580c;
+            background-color: #fff7ed !important;
+            border-color: #f97316 !important;
+        }
+        .club {
+            color: #16a34a;
+            background-color: #f0fdf4 !important;
+            border-color: #22c55e !important;
+        }
 
         .arrow {
             font-size: 18px;
@@ -87,11 +105,14 @@
             gap: 2px;
         }
         .mini_card {
-            display: inline-block;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
             width: 24px;
             padding: 2px 0;
-            border: 1px solid #444;
-            border-radius: 3px;
+            border: 1.5px solid #444;
+            border-radius: 4px;
             background: #fff;
             text-align: center;
             font-size: 11px;
@@ -100,6 +121,20 @@
         }
         .mini_card.dim {
             opacity: 0.35;
+        }
+
+        /* コンボ説明用ハイライト枠 */
+        .combo_box {
+            background-color: #fffbeb;
+            border: 1.5px solid #f59e0b;
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin: 6px 0;
+            font-size: 13px;
+        }
+        .combo_pt {
+            font-weight: bold;
+            color: #d97706;
         }
     </style>
 </head>
@@ -113,6 +148,7 @@
         <tr>
             <td id="explanation">
                 上から落ちてくるトランプを左右に動かして、横1段（5枚）でポーカーの役を作る落ちものパズルゲームです。<br>
+                スート（柄）ごとに<b>♠黒・♥赤・♦オレンジ・♣緑</b>の4色で表示され、上段にスート、下段に数字が大きく書かれています。<br>
 
                 <div class="section_title">1. 基本ルール</div>
                 ・落ちてくるカードを「←」「→」で左右に移動させ、「↓」で早落としできます。<br>
@@ -167,56 +203,68 @@
                     </tr>
                     <tr>
                         <td><b>ロイヤルフラッシュ</b><br><span style="font-size:11px;">同じスート（柄）で10・J・Q・K・A</span></td>
-                        <td><div class="mini_hand"><span class="mini_card spade">♠10</span><span class="mini_card spade">♠J</span><span class="mini_card spade">♠Q</span><span class="mini_card spade">♠K</span><span class="mini_card spade">♠A</span></div></td>
+                        <td><div class="mini_hand"><span class="mini_card spade">♠<br>10</span><span class="mini_card spade">♠<br>J</span><span class="mini_card spade">♠<br>Q</span><span class="mini_card spade">♠<br>K</span><span class="mini_card spade">♠<br>A</span></div></td>
                         <td class="pt">30点</td>
                     </tr>
                     <tr>
                         <td><b>ストレートフラッシュ</b><br><span style="font-size:11px;">同じスートで連続する5枚の数字</span></td>
-                        <td><div class="mini_hand"><span class="mini_card heart">♥5</span><span class="mini_card heart">♥6</span><span class="mini_card heart">♥7</span><span class="mini_card heart">♥8</span><span class="mini_card heart">♥9</span></div></td>
+                        <td><div class="mini_hand"><span class="mini_card heart">♥<br>5</span><span class="mini_card heart">♥<br>6</span><span class="mini_card heart">♥<br>7</span><span class="mini_card heart">♥<br>8</span><span class="mini_card heart">♥<br>9</span></div></td>
                         <td class="pt">25点</td>
                     </tr>
                     <tr>
                         <td><b>フォーカード</b><br><span style="font-size:11px;">同じ数字が4枚</span></td>
-                        <td><div class="mini_hand"><span class="mini_card spade">♠K</span><span class="mini_card heart">♥K</span><span class="mini_card diamond">♦K</span><span class="mini_card club">♣K</span><span class="mini_card spade dim">♠3</span></div></td>
+                        <td><div class="mini_hand"><span class="mini_card spade">♠<br>K</span><span class="mini_card heart">♥<br>K</span><span class="mini_card diamond">♦<br>K</span><span class="mini_card club">♣<br>K</span><span class="mini_card spade dim">♠<br>3</span></div></td>
                         <td class="pt">20点</td>
                     </tr>
                     <tr>
                         <td><b>フルハウス</b><br><span style="font-size:11px;">同じ数字3枚＋別の同じ数字2枚</span></td>
-                        <td><div class="mini_hand"><span class="mini_card spade">♠8</span><span class="mini_card heart">♥8</span><span class="mini_card club">♣8</span><span class="mini_card diamond">♦4</span><span class="mini_card spade">♠4</span></div></td>
+                        <td><div class="mini_hand"><span class="mini_card spade">♠<br>8</span><span class="mini_card heart">♥<br>8</span><span class="mini_card club">♣<br>8</span><span class="mini_card diamond">♦<br>4</span><span class="mini_card spade">♠<br>4</span></div></td>
                         <td class="pt">15点</td>
                     </tr>
                     <tr>
                         <td><b>フラッシュ</b><br><span style="font-size:11px;">数字に関係なく同じスート5枚</span></td>
-                        <td><div class="mini_hand"><span class="mini_card diamond">♦2</span><span class="mini_card diamond">♦5</span><span class="mini_card diamond">♦9</span><span class="mini_card diamond">♦J</span><span class="mini_card diamond">♦A</span></div></td>
+                        <td><div class="mini_hand"><span class="mini_card diamond">♦<br>2</span><span class="mini_card diamond">♦<br>5</span><span class="mini_card diamond">♦<br>9</span><span class="mini_card diamond">♦<br>J</span><span class="mini_card diamond">♦<br>A</span></div></td>
                         <td class="pt">10点</td>
                     </tr>
                     <tr>
                         <td><b>ストレート</b><br><span style="font-size:11px;">スートは問わず数字が連続する5枚</span></td>
-                        <td><div class="mini_hand"><span class="mini_card spade">♠4</span><span class="mini_card heart">♥5</span><span class="mini_card club">♣6</span><span class="mini_card diamond">♦7</span><span class="mini_card spade">♠8</span></div></td>
+                        <td><div class="mini_hand"><span class="mini_card spade">♠<br>4</span><span class="mini_card heart">♥<br>5</span><span class="mini_card club">♣<br>6</span><span class="mini_card diamond">♦<br>7</span><span class="mini_card spade">♠<br>8</span></div></td>
                         <td class="pt">6点</td>
                     </tr>
                     <tr>
                         <td><b>スリーカード</b><br><span style="font-size:11px;">同じ数字が3枚</span></td>
-                        <td><div class="mini_hand"><span class="mini_card spade">♠7</span><span class="mini_card heart">♥7</span><span class="mini_card club">♣7</span><span class="mini_card diamond dim">♦2</span><span class="mini_card spade dim">♠9</span></div></td>
+                        <td><div class="mini_hand"><span class="mini_card spade">♠<br>7</span><span class="mini_card heart">♥<br>7</span><span class="mini_card club">♣<br>7</span><span class="mini_card diamond dim">♦<br>2</span><span class="mini_card spade dim">♠<br>9</span></div></td>
                         <td class="pt">4点</td>
                     </tr>
                     <tr>
                         <td><b>ツーペア</b><br><span style="font-size:11px;">同じ数字のペアが2組</span></td>
-                        <td><div class="mini_hand"><span class="mini_card spade">♠10</span><span class="mini_card heart">♥10</span><span class="mini_card club">♣3</span><span class="mini_card diamond">♦3</span><span class="mini_card spade dim">♠A</span></div></td>
+                        <td><div class="mini_hand"><span class="mini_card spade">♠<br>10</span><span class="mini_card heart">♥<br>10</span><span class="mini_card club">♣<br>3</span><span class="mini_card diamond">♦<br>3</span><span class="mini_card spade dim">♠<br>A</span></div></td>
                         <td class="pt">2点</td>
                     </tr>
                     <tr>
                         <td><b>ワンペア</b><br><span style="font-size:11px;">同じ数字が2枚</span></td>
-                        <td><div class="mini_hand"><span class="mini_card spade">♠A</span><span class="mini_card heart">♥A</span><span class="mini_card club dim">♣5</span><span class="mini_card diamond dim">♦8</span><span class="mini_card spade dim">♠J</span></div></td>
+                        <td><div class="mini_hand"><span class="mini_card spade">♠<br>A</span><span class="mini_card heart">♥<br>A</span><span class="mini_card club dim">♣<br>5</span><span class="mini_card diamond dim">♦<br>8</span><span class="mini_card spade dim">♠<br>J</span></div></td>
                         <td class="pt">1点</td>
                     </tr>
                 </table>
 
-                <div class="section_title">3. いろいろな遊び方・攻略のコツ</div>
-                ・<b>大役（フラッシュ・フルハウス）を狙う</b>：1段目をあえて役なしで埋めて足場にし、2段目で高得点の役を揃えるとスコアが一気に伸びます。<br>
-                ・<b>連鎖消去を狙う</b>：下の段のカードが消えて上のカードが落ちたとき、別の段で新たに5枚揃うと続けて役判定が発生します。<br>
+                <div class="section_title">3. 連鎖コンボボーナス</div>
+                ・下の段の役が消えて上のカードが落ちたとき、別の段で新たに5枚揃って役が完成すると<b>「連鎖コンボ」</b>が発生します。<br>
+                ・<b>2連鎖目以降</b>は、役の得点に加えてコンボボーナスが上乗せされます。<br>
+                <div class="combo_box">
+                    ・<b>2連鎖目</b>：役の得点 ＋ <span class="combo_pt">ボーナス 2点</span><br>
+                    ・<b>3連鎖目</b>：役の得点 ＋ <span class="combo_pt">ボーナス 4点</span><br>
+                    ・<b>4連鎖目</b>：役の得点 ＋ <span class="combo_pt">ボーナス 6点</span>（以降、連鎖ごとに +2点ずつ増加）<br>
+                    <span style="font-size:12px; color:#555;">※例：1連鎖目でワンペア（1点）が消え、落ちてきたカードで2連鎖目にツーペア（2点）が揃うと、1＋2＋ボーナス2＝<b>合計5点</b>になります。</span>
+                </div>
 
-                <div class="section_title">4. 画面の見方とボタン</div>
+                <div class="section_title">4. いろいろな遊び方・攻略のコツ</div>
+                ・<b>色でフラッシュを狙う</b>：カードが4色（♠黒・♥赤・♦オレンジ・♣緑）に分かれているため、同じ色のカードを集めるだけでもフラッシュ（10点）を簡単に狙えます。<br>
+                ・<b>大役（フラッシュ・フルハウス）を狙う</b>：1段目をあえて役なしで埋めて足場にし、2段目で高得点の役を揃えるとスコアが一気に伸びます。<br>
+                ・<b>連鎖コンボを狙う</b>：ワンペアやツーペアは揃ったカードだけが消えて段差ができるため、上の段にカードを仕込んでおくと連続消去で高得点が狙えます。<br>
+
+                <div class="section_title">5. 画面の見方とボタン</div>
+                ・最初の画面で<b>[START]</b>ボタンを押すとゲームが始まります。<br>
                 ・画面の「←」「↓」「→」ボタンのほか、パソコンではキーボードの矢印キーでも操作できます。<br>
                 ・[RESET]ボタンをクリック（タップ）すると最初からやり直す事ができます。<br><br>
 
