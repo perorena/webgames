@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="ja">
 <head>
     <base target="_top">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,6 +8,10 @@
     <!-- CSS（本編と同じCSSを使用） -->
     <link type="text/css" rel="stylesheet" href="./HeiankyoAlien.css">
     <style>
+        /* 本編CSSの下部固定ボタン用余白（縦・横画面）を遊び方ページ用に上書き */
+        body {
+            padding-bottom: 20px !important;
+        }
         /* 遊び方ページ用の追加スタイル */
         #explanation {
             line-height: 1.7;
@@ -161,8 +165,8 @@
                     </tr>
                     <tr>
                         <td>その場で向きだけ変える</td>
-                        <td><span class="key_badge">A</span>（左回り） / <span class="key_badge">S</span>（右回り）</td>
-                        <td>向き変更ボタン</td>
+                        <td><span class="key_badge">A</span>（右回り） / <span class="key_badge">S</span>（左回り）</td>
+                        <td>右回り / 左回りボタン</td>
                     </tr>
                 </table>
 
@@ -215,7 +219,9 @@
                 ・<b>残機（守り犬数）</b>：ゾンビ犬に触れると守り犬（初期3匹）が1匹減り、0になるとゲームオーバーです。ステージをクリアしても守り犬の数は回復しないので大切に戦いましょう。<br>
 
                 <div class="section_title">4. 画面の見方とボタン</div>
-                ・[START] / [RESET]ボタンをクリック（タップ）すると、選択中のステージをやり直す事ができます。<br><br>
+                ・<b>問題を選ぶ</b>：挑戦したいステージ番号を選びます（切り替え直後は待機状態になります）。<br>
+                ・<b>[START]ボタン</b>：選択中のステージを開始します（プレイ中は押せません）。ゲームオーバー後は同じステージから、全ステージクリア後はステージ1から得点・守り犬数をリセットして再挑戦できます。<br>
+                ・<b>[RESET]ボタン</b>：いつでも得点・守り犬数を初期値に戻し、選択中のステージを最初の状態（START待ち）にリセットします。<br><br>
 
                 <button class="transition_button" onclick='window.close()'>閉じる</button>
             </td>
@@ -223,3 +229,4 @@
     </table>
 </body>
 </html>
+
