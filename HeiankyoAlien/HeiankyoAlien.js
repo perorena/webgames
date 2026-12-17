@@ -20,6 +20,14 @@ const PlayerUpImageSrc = Root + 'dog_back.png';
 const PlayerDownImageSrc = Root + 'dog_front.png';
 const KeyShift = 'Shift';
 const Direction = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'];
+// Direction（時計回り順）に対応する [行の増分, 列の増分]
+const DirOffset = [
+    [-1, 0],    // ArrowUp
+    [0, 1],     // ArrowRight
+    [1, 0],     // ArrowDown
+    [0, -1]     // ArrowLeft
+];
+const StraightWeight = 3;   // 交差点での直進の重み（3なら十字路で直進60%・右20%・左20%）
 const HoleStyle = [
         'width: 10px; height: 10px; top: 40%; left: 40%',
         'width: 20px; height: 20px; top: 30%; left: 30%',
@@ -91,6 +99,9 @@ let zombiCatchedTimerArray = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 let zombiCounter = 0;
 // ゲーム開始時ゾンビ数
 let zombiInitialvalue = 0;
+
+// ゾンビが進んでいる方向（各ゾンビの直前の進行方向を保持）
+let zombiDirection = [];
 
 // プレーヤーがどっち向きか
 let playerDirection = Direction[1];     // 'ArrowRight'
@@ -552,9 +563,9 @@ function movingZombi(){
                 }
             }
 
-            // ゾンビ移動処理
-            let action = whereZombi(zombi);     // 予め動ける方向を決める、動かない場合もあるけど。。。
-            if(action == '') continue;  // 移動できないゾンビは飛ばす
+            // ゾンビ移動処理（本家式：直進優先＋Uターン禁止）
+            let action = whereZombi(zombi, k);     // 予め動ける方向を決める、動かない場合もあるけど。。。
+            if(!action) continue;  // 移動できないゾンビは飛ばす
 
             let holeId;
             let pTdZombi;
@@ -640,57 +651,72 @@ function getRandomInt(min, max) {
     return Math.floor(Math.random() * (max - min + 1) + min);
 }
 
-// ゾンビの移動先決定
-function whereZombi(zombi){
+// ゾンビの移動先決定（本家式：直進優先＋行き止まり以外はUターン禁止）
+// zombiDirection   k：zombi ID（1始まり）
+function whereZombi(zombi, k){
     let pTd = zombi.parentNode;
     let colInx = pTd.cellIndex;
     let pTr = pTd.parentNode;
     let rowInx = pTr.rowIndex;
 
-    // 自分の周りが、壁またはゾンビで囲まれていたら何もせず抜け出す
-    while(true){
-        // 右
-        if(movingCheck(rowInx, colInx, 0, 1) == true) break;
-        // 左
-        if(movingCheck(rowInx, colInx, 0, -1) == true) break;
-        // 上
-        if(movingCheck(rowInx, colInx, -1, 0) == true) break;
-        // 下
-        if(movingCheck(rowInx, colInx, 1, 0) == true) break;
-        // 移動できない状況
-        return '';
-    }
+    // kが未指定でもzombi.id（"zombi1"など）から安全にインデックスを取得
+    let idx = (typeof k === 'number') ? (k - 1) : (parseInt(zombi.id.replace('zombi', ''), 10) - 1);
+    let dir = zombiDirection[idx];
+    let dirIdx = Direction.indexOf(dir);
     let action = '';
-    while(true){
-        let intTarget;
-        let intRow = -1;
-        let intCol = -1;
-        action = Direction[getRandomInt(0, 3)];
-        if(action == 'ArrowRight'){
-            intRow = rowInx;
-            intCol = colInx + 1;
-        }
-        if(action == 'ArrowLeft'){
-            intRow = rowInx;
-            intCol = colInx - 1;
-        }
-        if(action == 'ArrowUp'){
-            intRow = rowInx - 1;
-            intCol = colInx;
-        }
-        if(action == 'ArrowDown'){
-            intRow = rowInx + 1;
-            intCol = colInx;
-        }
-        // ゾンビの移動先が空間、プレーヤー、穴、ゾンビ穴
-        if( intRow >= 0 && intRow < maxRow && intCol >= 0 && intCol < maxCol){
-            intTarget = heiankyoData[intRow][intCol];
-            if(intTarget == Space || intTarget == Player || intTarget == Hole || intTarget == ZombiHole){
-                break;
+
+    // 1. 初回移動（方向未定：null / undefined）のときは、進める方向からランダムに決定
+    if(dirIdx === -1){
+        let candidates = [];
+        for(let i = 0; i < Direction.length; i++){
+            if(movingCheck(rowInx, colInx, DirOffset[i][0], DirOffset[i][1])){
+                candidates.push(Direction[i]);
             }
         }
+        if(candidates.length === 0) return '';  // 四方を囲まれて動けない
+        action = candidates[getRandomInt(0, candidates.length - 1)];
+        zombiDirection[idx] = action;
+        return action;
     }
-    return action;
+
+    // 2. 現在の進行方向から「直進・右折・左折・逆方向（Uターン）」のインデックスを算出
+    let rightIdx = (dirIdx + 1) % 4;    // 右折
+    let backIdx  = (dirIdx + 2) % 4;    // Uターン（逆方向）
+    let leftIdx  = (dirIdx + 3) % 4;    // 左折
+
+    let candidates = [];
+
+    // 直進できるなら、直進優先の重み（StraightWeight個）だけ候補に追加
+    if(movingCheck(rowInx, colInx, DirOffset[dirIdx][0], DirOffset[dirIdx][1])){
+        for(let w = 0; w < StraightWeight; w++){
+            candidates.push(Direction[dirIdx]);
+        }
+    }
+    // 右折できるなら候補に追加
+    if(movingCheck(rowInx, colInx, DirOffset[rightIdx][0], DirOffset[rightIdx][1])){
+        candidates.push(Direction[rightIdx]);
+    }
+    // 左折できるなら候補に追加
+    if(movingCheck(rowInx, colInx, DirOffset[leftIdx][0], DirOffset[leftIdx][1])){
+        candidates.push(Direction[leftIdx]);
+    }
+
+    // 3. 前・右・左のいずれかに進める場合はそこから抽選（Uターン禁止）
+    if(candidates.length > 0){
+        action = candidates[getRandomInt(0, candidates.length - 1)];
+        zombiDirection[idx] = action;
+        return action;
+    }
+
+    // 4. 前・右・左すべて塞がっているときだけUターンを許可
+    if(movingCheck(rowInx, colInx, DirOffset[backIdx][0], DirOffset[backIdx][1])){
+        action = Direction[backIdx];
+        zombiDirection[idx] = action;
+        return action;
+    }
+
+    // 四方を完全に囲まれて動けない場合（向きは維持して待機）
+    return '';
 }
 
 // true:移動可能 false:移動不可
@@ -726,6 +752,7 @@ function rowcolPosition(arrow, rowInx, colInx, pTr, pTd){
         intRow = rowInx - 1;
         intCol = colInx;
         pTr = pTr.previousSibling;
+        if(!pTr) return [-1, -1, pTr, pTd];
         pTd = pTr.firstChild;
         for(let i = 0; i < colInx; i++){
             pTd = pTd.nextSibling;
@@ -735,6 +762,7 @@ function rowcolPosition(arrow, rowInx, colInx, pTr, pTd){
         intRow = rowInx + 1;
         intCol = colInx;
         pTr = pTr.nextSibling;
+        if(!pTr) return [-1, -1, pTr, pTd];
         pTd = pTr.firstChild;
         for(let i = 0; i < colInx; i++){
             pTd = pTd.nextSibling;
@@ -859,12 +887,13 @@ function makeTable(parentId){
             if( intTarget == Zombi){
                 k = k + 1;  // 1から始まる
                 let zombiImg = document.createElement('img');
-                zombiImg.setAttribute('id', 'zombi' + k.toString());
+                zombiImg.setAttribute('id', 'zombi' + k.toString());    // zombiId設定
                 zombiImg.setAttribute('class', 'zombisg');
                 zombiImg.src = ZombiDogImageSrc;
                 cell.appendChild(zombiImg);
                 zombiCounter = k;     // ゾンビ残数
                 zombiInitialvalue = zombiCounter;   // 開始時ゾンビ数
+                zombiDirection.push(null);          // 初期進行方向は未定
             }
             // プレーヤー
             if( intTarget == Player){
@@ -1100,6 +1129,9 @@ function resetData(){
     zombiCounter = 0;
     zombiInitialvalue = 0;
 
+    // ゾンビが進んでいる方向をリセット
+    zombiDirection = [];
+
     // プレーヤー縮小表示フラグリセット（START押下まで操作をロック）
     playerReduction = HoleStyle.length - 1;
     playerStop = true;
@@ -1186,4 +1218,3 @@ function checkData(){
     si.insertAdjacentHTML("beforeend", "<div>" + zombiCatchedArray + "</div>");
     si.insertAdjacentHTML("beforeend", "<div>" + zombiCatchedTimerArray + "</div>");
 }
-
