@@ -1,75 +1,87 @@
-const OuterThickness = 1;
-const DivisionThickness = 4;
-const NumberMojiSize = '40';
-const IdSeparator = '#';
-const SuccessImageSrc = '../img/Success1.png';
+// ==================================================
+// 定数・グローバル変数定義
+// ==================================================
+const OuterThickness = 1;               // マス外枠の線の太さ(px)
+const DivisionThickness = 4;            // 3×3ブロック区切り線の太さ(px)
+const NumberMojiSize = '40';            // 固定数字のフォントサイズ(px)
+const IdSeparator = '#';                // セルIDの行・列区切り文字
+const SuccessImageSrc = '../img/Success1.png'; // クリア時画像のパス
 
-// 問題データ指定
+// 問題番号セレクトボックスと変更イベント設定
 let dataNumber = document.getElementById("dataNumber");
-// 問題変更時のイベントリスナー
 dataNumber.addEventListener("change", drawingTable);
 
-// 問題データ指定
+// 空き目安数セレクトボックスと変更イベント設定
 let spaceNumber = document.getElementById("spaceNumber");
-// 問題変更時のイベントリスナー
 spaceNumber.addEventListener("change", setSpaceNumber);
 let spaceNum = 30;
 
-// 問題番号
+// 現在選択中の問題番号
 let dataNo;
 
-// 問題作成用ベーステンプレート
-let numberBaseData = [
-    [ 5, 8, 2, 7, 3, 6, 9, 1, 4 ],
-    [ 3, 1, 7, 2, 4, 9, 6, 5, 8 ],
-    [ 6, 4, 9, 5, 8, 1, 3, 2, 7 ],
-    [ 1, 3, 5, 8, 6, 4, 2, 7, 9 ],
-    [ 2, 9, 8, 3, 1, 7, 4, 6, 5 ],
-    [ 4, 7, 6, 9, 2, 5, 8, 3, 1 ],
-    [ 9, 2, 3, 1, 5, 8, 7, 4, 6 ],
-    [ 8, 5, 4, 6, 7, 3, 1, 9, 2 ],
-    [ 7, 6, 1, 4, 9, 2, 5, 8, 3 ]
-];
+// 初期問題データ（最初から固定されているマスを判定するために保持）
+let initialNumberData = [];
 
-// 候補データ格納
-let optionData = [
-    [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-    [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-    [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-    [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-    [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-    [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-    [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-    [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-    [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ]
-];
+// 直前のヒントで埋まったマスの座標 { row, col }
+let lastHintCell = null;
 
-// ズーム値
+// 問題自動生成用のベース完成盤面
+let numberBaseData = [];
+
+// 各マスの候補数字を格納する2次元配列
+let optionData = [];
+
+// 画面表示のズーム倍率
 let zoom = 1.0;
 
-// Webページのロードが完了した後に呼び出されるロードイベントを設定する
+// クリア演出用のタイマーID・紙吹雪アニメーションID
+let clearTimerId = null;
+let confettiAnimationId = null;
+
+// Webページのロード完了時に初期処理を実行
 window.addEventListener("load", onLoad, false);
 
 
-// 問題
-let generatorDataArray = [];
+// ==================================================
+// 基本ユーティリティ関数
+// ==================================================
 
-// 合計を返す
-function calculation(nums){
-    let cal = 0;
-    for(let k = 0; k < 9; k++){
-        cal = cal + Number(nums[k]);
-    }
-    return cal;
-}
-
-// 空白数設定
+// セレクトボックスから空き目安数を取得して反映する
 function setSpaceNumber(){
     spaceNum = parseFloat(spaceNumber.value);
 }
 
-// 問題を作る（ベースを加工して穴を空ける）
+// 乱数（min〜maxの整数）を返す
+function getRandomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1) + min);
+}
+
+// 行・列のインデックス(0〜8)から3×3ブロック番号(0〜8)を返す
+function getBoxNo(row, col){
+    return Math.floor(row / 3) * 3 + Math.floor(col / 3);
+}
+
+// 問題生成中の誤操作を防ぐため、ボタンやセレクトボックスの有効／無効を切り替える
+function setControlsDisabled(disabled){
+    const ids = ['reset', 'hint', 'solver', 'generator', 'dataNumber', 'spaceNumber'];
+    for(let i = 0; i < ids.length; i++){
+        const el = document.getElementById(ids[i]);
+        if(el) el.disabled = disabled;
+    }
+}
+
+
+// ==================================================
+// 問題自動生成（ジェネレーター）
+// ==================================================
+
+// 完成ベース盤面をシャッフルして穴を空け、ソルバーで解ける問題を生成する
 function generator(){
+    // 前回のヒント強調とクリア演出をクリア
+    lastHintCell = null;
+    hideClearEffect();
+
+    // 元となる完成盤面データ
     numberBaseData = [
         [ 7, 2, 9, 6, 1, 8, 3, 5, 4 ],
         [ 1, 6, 4, 7, 3, 5, 2, 9, 8 ],
@@ -82,8 +94,7 @@ function generator(){
         [ 2, 7, 5, 4, 9, 3, 8, 6, 1 ]
     ];
 
-    // 数字の入替
-    // 行ごとに入れ替えをする
+    // 1. 数字の入替（行ごとに入れ替えをする）
     let loop1 = getRandomInt(2, 8);
     for(let k = 0; k < loop1; k++){
         let no1 = getRandomInt(1, 9);
@@ -92,11 +103,9 @@ function generator(){
             k--;
             continue;
         }
-        //alert('行入替1：' + no1 + '  入替2：' + no2);
         let indx1;
         let indx2;
         for(let i = 0; i < 9; i++){
-            //alert('行入替前：' + getRowBaseData(i));
             for(let j = 0; j < 9; j++){
                 if(numberBaseData[i][j] == no1){
                     indx1 = j;
@@ -108,11 +117,10 @@ function generator(){
             let temp1 = numberBaseData[i][indx1];
             numberBaseData[i][indx1] = numberBaseData[i][indx2];
             numberBaseData[i][indx2] = temp1;
-            //alert('行入替後：' + getRowBaseData(i));
         }
     }
 
-    // 列ごとに入れ替えをする
+    // 2. 数字の入替（列ごとに入れ替えをする）
     let loop2 = getRandomInt(2, 8);
     for(let k = 0; k < loop2; k++){
         let no1 = getRandomInt(1, 9);
@@ -121,11 +129,9 @@ function generator(){
             k--;
             continue;
         }
-        //alert('列入替1：' + no1 + '  入替2：' + no2);
         let indx1;
         let indx2;
         for(let j = 0; j < 9; j++){
-            //alert('列入替前：' + getColBaseData(j));
             for(let i = 0; i < 9; i++){
                 if(numberBaseData[i][j] == no1){
                     indx1 = i;
@@ -137,64 +143,52 @@ function generator(){
             let temp1 = numberBaseData[indx1][j];
             numberBaseData[indx1][j] = numberBaseData[indx2][j];
             numberBaseData[indx2][j] = temp1;
-            //alert('列入替後：' + getColBaseData(j));
         }
     }
 
-    // 行の交換
-    //let loop3 = getRandomInt(2, 8);
-    let loop3 = 1;
+    // 3. 行の交換（上段・中段・下段の3ブロック帯すべてを対象にシャッフル）
+    let loop3 = 3;
     let row1;
     let row2;
-    //alert('行入替前：' + numberBaseData);
     for(let k = 0; k < loop3; k++){
         let m = -3;
-        for(let l = 0; l < 1; l++){
+        for(let l = 0; l < 3; l++){
             m = m + 3;
             while(true){
                 row1 = getRandomInt(m, m + 2);
                 row2 = getRandomInt(m, m + 2);
                 if(row1 != row2) break;
             }
-            //alert('row1= ' + row1 + '  row2= ' + row2);
             let temp1 = JSON.parse(JSON.stringify(getRowBaseData(row1)));
             let temp2 = JSON.parse(JSON.stringify(getRowBaseData(row2)));
             numberBaseData[row1] = temp2;
             numberBaseData[row2] = temp1;
         }
     }
-    //alert('行入替後：' + numberBaseData);
 
-    // 列の交換
-    let loop4 = 1;
+    // 4. 列の交換（左段・中段・右段の3ブロック帯すべてを対象にシャッフル）
+    let loop4 = 3;
     let col1;
     let col2;
-    //alert('列入替前：' + numberBaseData);
     for(let k = 0; k < loop4; k++){
         let m = -3;
-        for(let l = 0; l < 1; l++){
+        for(let l = 0; l < 3; l++){
             m = m + 3;
             while(true){
                 col1 = getRandomInt(m, m + 2);
                 col2 = getRandomInt(m, m + 2);
                 if(col1 != col2) break;
             }
-            //alert('col1= ' + col1 + '  col2= ' + col2);
             let temp1 = JSON.parse(JSON.stringify(getColBaseData(col1)));
             let temp2 = JSON.parse(JSON.stringify(getColBaseData(col2)));
-            //alert('temp1= ' + temp1 + '  temp2= ' + temp2);
             for(let i = 0; i < 9; i++){
-                //alert(i + '  numberBaseData[i][col2]= ' + numberBaseData[i][col2] + '  temp1[i]= ' + temp1[i]);
-                //alert(i + '  numberBaseData[i][col1]= ' + numberBaseData[i][col1] + '  temp2[i]= ' + temp2[i]);
                 numberBaseData[i][col1] = temp2[i];
                 numberBaseData[i][col2] = temp1[i];
             }
         }
     }
-    //alert('列入替後：' + numberBaseData);
-    //si.insertAdjacentHTML("beforeend", "<div>列入替後：" + numberBaseData + "</div>");
 
-    // 問題に穴を空ける
+    // 5. 指定された空き目安数だけランダムに穴を空け、ソルバーで解けるか検証する
     let copyTemp = [];
     while(true){
         numberData = JSON.parse(JSON.stringify(numberBaseData));
@@ -207,23 +201,22 @@ function generator(){
             }
             numberData[row][col] = 0;
         }
-        // 解かせる
+        // ソルバーで最後まで解ける場合のみ採用
         copyTemp = JSON.parse(JSON.stringify(numberData));
         if(loopSolver()){
-            //alert('〇解ける問題= ' + copyTemp);
             break;
-        } else {
-            //alert('×解けない問題= ' + copyTemp);
         }
     }
+
+    // 生成した問題を現在の盤面および初期盤面として保存
     numberData = JSON.parse(JSON.stringify(copyTemp));
+    initialNumberData = JSON.parse(JSON.stringify(numberData));
 
-    // 登録後再描画
+    // 盤面を再描画
     reDrawingTable();
-
 }
 
-// ベースデータの指定の行データを返す
+// ベースデータの指定行(0〜8)の配列を返す
 function getRowBaseData(row){
     let rowData = [];
     for(let j = 0; j < 9; j++){
@@ -232,7 +225,7 @@ function getRowBaseData(row){
     return rowData;
 }
 
-// ベースデータの指定の列データを返す
+// ベースデータの指定列(0〜8)の配列を返す
 function getColBaseData(col){
     let colData = [];
     for(let i = 0; i < 9; i++){
@@ -241,28 +234,21 @@ function getColBaseData(col){
     return colData;
 }
 
-// 乱数（min～maxの整数）
-function getRandomInt(min, max) {
-    return Math.floor(Math.random() * (max - min + 1) + min);
-}
 
-// ソルバーのループ
+// ==================================================
+// ソルバー・ヒント解析ロジック
+// ==================================================
+
+// 確定できるマスがなくなるか全マス埋まるまで solver() を繰り返す
 function loopSolver(){
-    //let counter = 0;
     let fixed;
     while(true){
-        //counter = counter + 1;
-
-        // ソルバー
         fixed = solver();
-        if(fixed){
-            // 修正した
-        } else {
-            // 修正していない
+        if(!fixed){
             break;
         }
 
-        // 完了チェック
+        // 未入力(0)のマスが残っているかチェック
         let loop = false;
         for(let i = 0; i < 9; i++){
             for(let j = 0; j < 9; j++){
@@ -271,33 +257,21 @@ function loopSolver(){
         }
         if(loop == false) break;
     }
-    if(fixed){
-        //alert('完了！ ソルバーループ回数= ' + counter);
-    } else {
-        //alert('これ以上無理 ソルバーループ回数= ' + counter)
-    }
+
+    // 全自動解答時はヒント強調を消して再描画する
+    lastHintCell = null;
+    reDrawingTable();
     return fixed;
 }
 
-// ソルバー問題を解く
-/*
-パターンA：下のコード（即 return）と組み合わせる場合【おすすめ】
-【挙動】きれいに役割分担ができ、1マスずつスマートに解き進む
-処理の流れ：
-1.loopSolver が solver() を呼ぶ。
-2.solver() は盤面を上からスキャンし、最初に見つかった確定できる1マスだけを埋めて、すぐに true を返して終了する。
-3.loopSolver の中で fixed が true になるため、次の周回（counter = 2）に入り、また次の1マスを埋めに行く。
-これをすべてのマスが埋まるか、手詰まりになるまで繰り返す。
-
-メリット： 無駄なループの二重構造がなく、コードの役割（solver は1マス見つける係、loopSolver はそれを繰り返す係）がキレイに分離されています。
-*/
+// 盤面をスキャンし、論理的に確定できるマスを「1箇所だけ」埋めて再描画する（HINTボタン兼用）
 function solver(){
     let fixed = false;
 
-    // 候補値データ設定
+    // 全空きマスの候補値を計算（矛盾があれば false を返す）
     if(resetOptionData() == false) return false;
 
-    // STEP1: 候補が1つのものを「1箇所だけ」確定して即終了
+    // STEP1（裸のシングル）: そのマスに入る候補が1つしかないマスを確定する
     for(let i = 0; i < 9; i++){
         for(let j = 0; j < 9; j++){
             if(numberData[i][j] !== 0) continue;
@@ -306,6 +280,7 @@ function solver(){
             let op = temp.split(',');
             if(op.length == 1 && op[0] !== ""){
                 numberData[i][j] = Number(op[0]);
+                lastHintCell = { row: i, col: j }; // ヒント確定位置を記録
                 fixed = true;
                 reDrawingTable();
                 return fixed;
@@ -313,9 +288,7 @@ function solver(){
         }
     }
 
-    // STEP1 で埋まるマスが「盤面全体に1つもない」場合のみ、STEP2 の解析に進む
-    // STEP2: 候補セルを含む他の縦・横・ボックスいずれかの9個のセルに属する空きセルの候補に対して、1箇所にしか存在しない候補値がないか調べる
-    //        行・列・ボックス内で「そこにしか入らない」数値を確定させる
+    // STEP2（隠れたシングル）: 行・列・ボックス内で「そこにしか入らない」数値を確定する
     for(let i = 0; i < 9; i++){
         for(let j = 0; j < 9; j++){
             if(numberData[i][j] !== 0) continue;
@@ -328,6 +301,7 @@ function solver(){
                        existColOptionData(i, j, op[k]) == false || 
                        existBoxOptionData(i, j, op[k]) == false){
                         numberData[i][j] = Number(op[k]);
+                        lastHintCell = { row: i, col: j }; // ヒント確定位置を記録
                         fixed = true;
                         reDrawingTable();
                         return fixed;
@@ -337,190 +311,12 @@ function solver(){
         }
     }
 
-    // 登録後再描画
+    // 確定できなかった場合も再描画して終了
     reDrawingTable();
-    // どこも確定できなかったら false を返し、loopSolver の while をブレイクさせる
     return fixed;
 }
 
-/*
-// ソルバー問題を解く
-パターンB：上のコード（while ループあり）と組み合わせる場合【過剰ループ】
-【挙動】動くが、内部で「ループの渋滞」が起きて無駄な処理が走る
-
-処理の流れ：
-1.loopSolver が solver() を呼ぶ。
-2.solver() の内部の while(true) により、行けるところまで（何十マスでも）一気に自力で埋め尽くす。
-3.完全に手詰まり（これ以上自動で進めない状態）になったら、solver() は fixed = true（または一発も埋まらなければ false）を返して終了する。
-4.loopSolver 側は fixed = true を受け取るので、もう1回 solver() を呼び出してしまう。
-5.2回目の solver() は、もうすでに限界まで解かれているため、何もできずに false を返す。
-
-デメリット（無駄な動き）：solver() が一撃で盤面の大半を解いてしまうため、loopSolver の while ループは実質2回程度しかまともに機能しません。 また、手詰まりになった後にもう一度無駄な全探索が走るため、効率が少し悪くなります。
-function solver() {
-    let fixed = false;
-
-    // === Step 1: 候補が1つだけのセルを確定させる ===
-    while (true) {
-        if (!resetOptionData()) return false;
-        
-        let changed = false; // この周回で数字が確定したかどうかのフラグ
-
-        for (let i = 0; i < 9; i++) {
-            for (let j = 0; j < 9; j++) {
-                // すでに数字が入っているマスはスキップ
-                if (numberData[i][j] !== 0) continue;
-
-                // カンマの重複や前後のゴミをクリーンアップして配列化
-                let cleanOptions = optionData[i][j].toString().replace(/^,+|,+$/g, '').replace(/,+/g, ',');
-                optionData[i][j] = cleanOptions;
-                let op = cleanOptions.split(',');
-
-                // 候補が1つだけなら数値を確定
-                if (op.length === 1 && op[0] !== "") {
-                    numberData[i][j] = Number(op[0]);
-                    fixed = true;
-                    changed = true; // 変更があったのでループを継続させる
-                }
-            }
-        }
-
-        // 1度も変更が起きなければ、Step 1 の無限ループを抜ける
-        if (!changed) break;
-    }
-
-    // === Step 2: 行・列・ボックス内で「そこにしか入らない」数値を確定させる ===
-    while (true) {
-        if (!resetOptionData()) return false;
-
-        let changed = false;
-
-        for (let i = 0; i < 9; i++) {
-            for (let j = 0; j < 9; j++) {
-                if (numberData[i][j] !== 0) continue;
-
-                let cleanOptions = optionData[i][j].toString().replace(/^,+|,+$/g, '').replace(/,+/g, ',');
-                optionData[i][j] = cleanOptions;
-                let op = cleanOptions.split(',');
-
-                // 候補が複数ある場合のみチェック
-                if (op.length > 1) {
-                    for (let k = 0; k < op.length; k++) {
-                        let val = op[k];
-
-                        // 行、列、ボックスのいずれかで、その数字を持つ候補セルが他に存在しないか
-                        let isUniqueInRow = !existRowOptionData(i, j, val);
-                        let isUniqueInCol = !existColOptionData(i, j, val);
-                        let isUniqueInBox = !existBoxOptionData(i, j, val);
-
-                        if (isUniqueInRow || isUniqueInCol || isUniqueInBox) {
-                            numberData[i][j] = Number(val);
-                            fixed = true;
-                            changed = true;
-                            break; // このマスの探索は終了
-                        }
-                    }
-                }
-                if (changed) break; // 1箇所確定したら全体を再評価するため内側ループを抜ける
-            }
-            if (changed) break; // 外側ループを抜けて while の先頭（resetOptionData）へ
-        }
-
-        if (!changed) break;
-    }
-
-    // 登録後再描画
-    reDrawingTable();
-
-    return fixed;
-}
-*/
-
-/*
-// ソルバー問題を解く
-// solver 関数内の step1 や step2 にある while(true) { ... break; } は、
-// ループが一回で終わる設定になっていたため、ラベル（step1:）を含めて
-// シンプルな記述に整理しました。
-// 原因1：ループの最後に必ず break がある
-// 原因2：確定時の break step1; は「再実行」ではなく「ループ脱出」になる
-// 　　　（break step1;）は、指定したラベルのループを「完全に終了して外に抜ける」 という挙動になります。
-function solver(){
-    let fixed = false;
-
-    step1 : while(true){
-        // 候補値データ設定
-        if(resetOptionData() == false) return false;
-
-        // 候補が1つのものを確定　numberData[i][j]に登録する
-        // 確定した数値があれば何回もやり直して、確定しない場合には次のステップへ進む
-        for(let i = 0; i < 9; i++){
-            for(let j = 0; j < 9; j++){
-                let temp = optionData[i][j].toString().replace(/^,+|,+$/g,'').replace(/,+/g,',');
-                //alert('ひとつ　i=' + i + '   j=' + j + '   optionData[i][j]=' + optionData[i][j] + '   replace=' + temp);
-                optionData[i][j] = temp;
-                let op = temp.split(',');
-                //alert('op.length' + op.length);
-                if(op.length == 1 && numberData[i][j] == 0){
-                    //alert('ひとつのみ確定 i=' + i + '   j=' + j + '   op=' + op[0] + '   optionData[i][j]=' + optionData[i][j]);
-                    numberData[i][j] = Number(op[0]);
-                    fixed = true;
-                    break step1;    // step1を再実行
-                }
-            }
-        }
-        break;
-    }
-    //alert('step1終了');
-
-    step2 : while(true){
-        // 候補値データ設定
-        if(resetOptionData() == false) return false;
-
-        // 候補セルを含む他の縦・横・ボックスいずれかの9個のセルに属する空きセルの候補に対して、1箇所にしか存在しない候補値がないか調べる
-        // 確定した数値があれば何回もやり直して、確定しない場合には次のステップへ進む
-        for(let i = 0; i < 9; i++){
-            for(let j = 0; j < 9; j++){
-                let temp = optionData[i][j].toString().replace(/^,+|,+$/g,'').replace(/,+/g,',');
-                optionData[i][j] = temp;
-                let op = temp.split(',');
-                if(op.length != 1){
-                    //alert('行列ボックス　i=' + i + '   j=' + j + '   optionData[i][j]=' + optionData[i][j]);
-                    // このセルに対して、行のその他セルに数値はあるか？
-                    for(let k = 0; k < op.length; k++){
-                        if(existRowOptionData(i, j, op[k]) == false){
-                            //alert('行確定 i=' + i + '   j=' + j + '   op=' + op[k]);
-                            numberData[i][j] = Number(op[k]);
-                            fixed = true;
-                            break step2;    // step2を再実行
-                        }
-                        if(existColOptionData(i, j, op[k]) == false){
-                            //alert('列確定 i=' + i + '   j=' + j + '   op=' + op[k]);
-                            numberData[i][j] = Number(op[k]);
-                            fixed = true;
-                            break step2;    // step2を再実行
-                        }
-                        if(existBoxOptionData(i, j, op[k]) == false){
-                            //alert('ボックス確定 i=' + i + '   j=' + j + '   op=' + op[k]);
-                            numberData[i][j] = Number(op[k]);
-                            fixed = true;
-                            break step2;    // step2を再実行
-                        }
-                    }
-                }
-            }
-        }
-        break;
-    }
-    //alert('step2終了');
-
-    // 登録後再描画
-    reDrawingTable();
-
-    //alert('solver= ' + fixed);
-    return fixed;
-}
-*/
-
-// 候補値リセット
+// 全空きマスについて、同じ行・列・ボックスに存在しない数字を候補値として算出する
 function resetOptionData(){
     optionData = Array.from({length: 9}, () => Array(9).fill(0));
 
@@ -534,7 +330,7 @@ function resetOptionData(){
                 let boxData = getBoxData(getBoxNo(i, j));
                 let boxNothingData = getNothingNum(colNothingData, boxData);
                 
-                // 有効な数値が残っているかチェック
+                // 入れる候補が1つも残っていない場合は矛盾盤面と判定
                 let validCheck = boxNothingData.filter(v => v !== undefined && v !== null);
                 if(validCheck.length === 0){
                     return false;
@@ -548,185 +344,33 @@ function resetOptionData(){
     return true;
 }
 
-/*
-// 候補値リセット
-function resetOptionData(){
-    optionData = [
-        [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-        [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-        [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-        [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-        [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-        [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-        [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-        [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
-        [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ]
-    ];
-
-    // セルごとに候補値を保管
-    for(let i = 0; i < 9; i++){
-        for(let j = 0; j < 9; j++){
-            //alert('i=' + i + '   j=' + j + '   numberData[i][j]=' + numberData[i][j]);
-            if(numberData[i][j] == 0){
-                let rowData = getRowData(i);
-                let rowNothingData = getNothingNum([1,2,3,4,5,6,7,8,9], rowData);
-                let colData = getColData(j);
-                let colNothingData = getNothingNum(rowNothingData, colData);
-                // iとjでボックス値k
-                let boxData = getBoxData(getBoxNo(i, j));
-                let boxNothingData = getNothingNum(colNothingData, boxData);
-                //alert(boxNothingData);
-                if(boxNothingData == ',,,,,,,,'){
-                    //alert('i=' + i + '   j=' + j + '   候補なし！');
-                    return false;
-                }
-                optionData[i][j] = boxNothingData;
-            } else {
-                optionData[i][j] = numberData[i][j];
-            }
-        }
-    }
-
-    return true;
-}
-*/
-
-// 問題再描画
-function reDrawingTable(){
-    resetData();
-
-    parent = document.getElementById('mainScreen');
-    while(parent.firstChild){
-        parent.removeChild(parent.firstChild);
-    }
-    makeTable('mainScreen');
-}
-
-// ボックス番号を返す (0〜8)
-function getBoxNo(row, col){
-    return Math.floor(row / 3) * 3 + Math.floor(col / 3);
-}
-/*
-// ボックス番号を返す
-function getBoxNo(row, col){
-    let no;
-    if((row == 0 || row == 1 || row == 2) && (col == 0 || col == 1 || col == 2)) no = 0;
-    if((row == 0 || row == 1 || row == 2) && (col == 3 || col == 4 || col == 5)) no = 1;
-    if((row == 0 || row == 1 || row == 2) && (col == 6 || col == 7 || col == 8)) no = 2;
-    if((row == 3 || row == 4 || row == 5) && (col == 0 || col == 1 || col == 2)) no = 3;
-    if((row == 3 || row == 4 || row == 5) && (col == 3 || col == 4 || col == 5)) no = 4;
-    if((row == 3 || row == 4 || row == 5) && (col == 6 || col == 7 || col == 8)) no = 5;
-    if((row == 6 || row == 7 || row == 8) && (col == 0 || col == 1 || col == 2)) no = 6;
-    if((row == 6 || row == 7 || row == 8) && (col == 3 || col == 4 || col == 5)) no = 7;
-    if((row == 6 || row == 7 || row == 8) && (col == 6 || col == 7 || col == 8)) no = 8;
-    return no;
-}
-*/
-
-// 値が行データに存在するかどうか
-function existRowData(row, col, num){
-    let rowData = getRowData(row);
-    for(let j = 0; j < 9; j++){
-        if(j == col) continue;  // 自分自身は飛ばす
-        if(rowData[j] == num) return true;
-    }
-    return false;
-}
-
-// 値が列データに存在するかどうか
-function existColData(row, col, num){
-    let colData = getColData(col);
-    for(let i = 0; i < 9; i++){
-        if(i == row) continue;  // 自分自身は飛ばす
-        if(colData[i] == num) return true;
-    }
-    return false;
-}
-
-// 値がボックスデータに存在するかどうか
-function existBoxData(row, col, num){
-    let box = getBoxNo(row, col);
-    let startRow = Math.floor(box / 3) * 3;
-    let startCol = (box % 3) * 3;
-
-    for(let i = startRow; i < startRow + 3; i++){
-        for(let j = startCol; j < startCol + 3; j++){
-            if(i == row && j == col) continue;
-            if(numberData[i][j] == num) return true;
-        }
-    }
-    return false;
-}
-
-/*
-// 値がボックスデータに存在するかどうか
-function existBoxData(row, col, num){
-    let bool = false;
-    let box = getBoxNo(row, col);
-    if(box == 0 || box == 1 || box == 2){
-        for(let i = 0; i < 3; i++){
-            for(let j = box * 3; j < box * 3 + 3; j++){
-                if(i == row && j == col) continue;  // 自分自身は飛ばす
-                let boxData = getBoxData(box);
-                for(let k = 0; k < boxData.length; k++){
-                    if(num == boxData[k]) bool = true;
-                }
-            }
-        }
-    }
-    if(box == 3 || box == 4 || box == 5){
-        for(let i = 3; i < 6; i++){
-            for(let j = (box - 3) * 3; j < (box - 3) * 3 + 3; j++){
-                if(i == row && j == col) continue;  // 自分自身は飛ばす
-                let boxData = getBoxData(box);
-                for(let k = 0; k < boxData.length; k++){
-                    if(num == boxData[k]) bool = true;
-                }
-            }
-        }
-    }
-    if(box == 6 || box == 7 || box == 8){
-        for(let i = 6; i < 9; i++){
-            for(let j = (box - 6) * 3; j < (box - 6) * 3 + 3; j++){
-                if(i == row && j == col) continue;  // 自分自身は飛ばす
-                let boxData = getBoxData(box);
-                for(let k = 0; k < boxData.length; k++){
-                    if(num == boxData[k]) bool = true;
-                }
-            }
-        }
-    }
-    return bool
-}
-*/
-
-// 値が列データの候補値に存在するかどうか
+// 指定した行の他のマスに、候補値 num が存在するか判定する
 function existRowOptionData(row, col, num){
     let bool = false;
     for(let j = 0; j < 9; j++){
         let op = optionData[row][j].toString().split(',');
-        if(j == col) continue;  // 自分自身は飛ばす
+        if(j == col) continue;
         for(let k = 0; k < op.length; k++){
             if(num == op[k]) bool = true;
         }
     }
-    return bool
+    return bool;
 }
 
-// 値が列データの候補値に存在するかどうか
+// 指定した列の他のマスに、候補値 num が存在するか判定する
 function existColOptionData(row, col, num){
     let bool = false;
     for(let i = 0; i < 9; i++){
         let op = optionData[i][col].toString().split(',');
-        if(i == row) continue;  // 自分自身は飛ばす
+        if(i == row) continue;
         for(let k = 0; k < op.length; k++){
             if(num == op[k]) bool = true;
         }
     }
-    return bool
+    return bool;
 }
 
-// 値がボックスデータの候補値に存在するかどうか
+// 指定した3×3ボックス内の他の空きマスに、候補値 num が存在するか判定する
 function existBoxOptionData(row, col, num){
     let box = getBoxNo(row, col);
     let startRow = Math.floor(box / 3) * 3;
@@ -743,78 +387,22 @@ function existBoxOptionData(row, col, num){
     return false;
 }
 
-/*
-// 値がボックスデータの候補値に存在するかどうか
-function existBoxOptionData(row, col, num){
-    let bool = false;
-    let box = getBoxNo(row, col);
-    if(box == 0 || box == 1 || box == 2){
-        for(let i = 0; i < 3; i++){
-            for(let j = box * 3; j < box * 3 + 3; j++){
-                let op = optionData[i][j].toString().split(',');
-                if(i == row && j == col) continue;  // 自分自身は飛ばす
-                for(let k = 0; k < op.length; k++){
-                    if(num == op[k]) bool = true;
-                }
-            }
-        }
-    }
-    if(box == 3 || box == 4 || box == 5){
-        for(let i = 3; i < 6; i++){
-            for(let j = (box - 3) * 3; j < (box - 3) * 3 + 3; j++){
-                let op = optionData[i][j].toString().split(',');
-                if(i == row && j == col) continue;  // 自分自身は飛ばす
-                for(let k = 0; k < op.length; k++){
-                    if(num == op[k]) bool = true;
-                }
-            }
-        }
-    }
-    if(box == 6 || box == 7 || box == 8){
-        for(let i = 6; i < 9; i++){
-            for(let j = (box - 6) * 3; j < (box - 6) * 3 + 3; j++){
-                let op = optionData[i][j].toString().split(',');
-                if(i == row && j == col) continue;  // 自分自身は飛ばす
-                for(let k = 0; k < op.length; k++){
-                    if(num == op[k]) bool = true;
-                }
-            }
-        }
-    }
-    return bool
-}
-*/
-
-// 無い数字を返す
+// 候補配列 array から、すでに盤面にある数字配列 check の要素を除外して返す
 function getNothingNum(array, check){
-    // array = [1,2,3,4,5,6,7,8,9] もしくはその一部
-    // check（既に盤面にある数字の配列）に含まれる数字を array から除外（空文字に置換）する
     let currentArray = [...array];
     for(let i = 0; i < check.length; i++){
         let targetNum = check[i];
-        if (targetNum > 0) { // 0（空白）は除外対象にしない
+        if (targetNum > 0) {
             let index = currentArray.indexOf(targetNum);
             if (index !== -1) {
-                currentArray[index] = ""; // 空文字に置き換えることで元のカンマ構造を維持
+                currentArray[index] = "";
             }
         }
     }
     return currentArray;
 }
 
-/*
-// 無い数字を返す
-function getNothingNum(array, check){
-    // array = [1,2,3,4,5,6,7,8,9];
-    // checkにある数字をarrayから削除して戻す
-    for(i = 0; i < 10; i++){
-        delete array[check[i] - 1];
-    }
-    return array;
-}
-*/
-
-// 指定の行データを返す
+// 現在の盤面から指定行(0〜8)の配列を返す
 function getRowData(row){
     let rowData = [];
     for(let j = 0; j < 9; j++){
@@ -823,7 +411,7 @@ function getRowData(row){
     return rowData;
 }
 
-// 指定の列データを返す
+// 現在の盤面から指定列(0〜8)の配列を返す
 function getColData(col){
     let colData = [];
     for(let i = 0; i < 9; i++){
@@ -832,48 +420,48 @@ function getColData(col){
     return colData;
 }
 
-// 指定のブロックデータを返す
+// 現在の盤面から指定ボックス(0〜8)の9マス分の配列を返す
 function getBoxData(box){
     let boxData = [];
-    if(box == 0 || box == 1 || box == 2){
-        for(let i = 0; i < 3; i++){
-            for(let j = box * 3; j < box * 3 + 3; j++){
-                boxData.push(numberData[i][j]);
-            }
-        }
-    }
-    if(box == 3 || box == 4 || box == 5){
-        for(let i = 3; i < 6; i++){
-            for(let j = (box - 3) * 3; j < (box - 3) * 3 + 3; j++){
-                boxData.push(numberData[i][j]);
-            }
-        }
-    }
-    if(box == 6 || box == 7 || box == 8){
-        for(let i = 6; i < 9; i++){
-            for(let j = (box - 6) * 3; j < (box - 6) * 3 + 3; j++){
-                boxData.push(numberData[i][j]);
-            }
+    let startRow = Math.floor(box / 3) * 3;
+    let startCol = (box % 3) * 3;
+    for(let i = startRow; i < startRow + 3; i++){
+        for(let j = startCol; j < startCol + 3; j++){
+            boxData.push(numberData[i][j]);
         }
     }
     return boxData;
 }
 
-// グリッドの動的作成
+
+// ==================================================
+// 画面描画・ユーザー操作・判定処理
+// ==================================================
+
+// 現在の盤面データをもとにテーブルを再描画する
+function reDrawingTable(){
+    resetData();
+
+    let parent = document.getElementById('mainScreen');
+    while(parent.firstChild){
+        parent.removeChild(parent.firstChild);
+    }
+    makeTable('mainScreen');
+}
+
+// 9×9のナンプレ盤面テーブルを動的に生成する
 function makeTable(parentId){
-    // グリッドの作成開始
-    let rows=[];
+    let rows = [];
     let table = document.createElement('table');
     table.setAttribute('id', 'numberplaceGrid');
 
-    // 2次元配列の要素を格納
     for(let i = 0; i < 9; i++){
         rows.push(table.insertRow(-1));
         for(let j = 0; j < 9; j++){
             let cell = rows[i].insertCell(-1);
-            // 背景色のデータ用と入力位置用id
             let idString = i.toString() + IdSeparator + j.toString();
-            // 枠の設定
+
+            // セルの枠線と背景色の設定（3×3ブロック境界は太線）
             cell.style.borderStyle = 'solid';
             cell.style.backgroundColor = 'palegreen';
             cell.style.borderLeftWidth = OuterThickness.toString() + 'px';
@@ -886,151 +474,400 @@ function makeTable(parentId){
             if(i == 2 || i == 5 || i == 8) cell.style.borderBottomWidth = DivisionThickness.toString() + 'px';
             cell.style.fontSize = NumberMojiSize.toString() + 'px';
             cell.setAttribute('id', idString);
+
+            // 直前のヒントで埋まったマスなら強調表示クラスを付与
+            if(lastHintCell && lastHintCell.row === i && lastHintCell.col === j){
+                cell.classList.add('hint-cell');
+            }
+
             let strData = numberData[i][j].toString();
             let intNum = parseInt(strData);
-            // 数字を出力するdivタグ
             let numpl = document.createElement('div');
-            if(intNum == 0){
-                // 0なら入力（選択）可能にする
+
+            // 初期問題で空きマスだった場所は、入力後も select のまま維持して修正可能にする
+            // （文字サイズは CSS の .input で指定しているため、インライン指定は行わない）
+            if(initialNumberData[i][j] == 0){
                 let selectId = 'inp' + idString;
                 let select = document.createElement('select');
                 select.setAttribute('id', selectId);
                 select.setAttribute('class', 'input');
-                select.style.fontSize = NumberMojiSize.toString() + 'px';
-                // 空白の選択肢（未選択状態用）
+
+                // 未選択（空白）の選択肢
                 let blankOption = document.createElement('option');
                 blankOption.value = '';
                 blankOption.textContent = '';
                 select.appendChild(blankOption);
-                // 1〜9の選択肢を追加
+
+                // 1〜9の選択肢
                 for(let val = 1; val <= 9; val++){
                     let option = document.createElement('option');
                     option.value = val;
                     option.textContent = val;
                     select.appendChild(option);
                 }
-                // 値が変更された時に盤面データ(numberData)を更新して完成チェックを行う
+
+                // すでに手入力やヒントで値が入っている場合は選択状態を復元
+                if(intNum != 0){
+                    select.value = strData;
+                }
+
+                // 値変更時のイベントを登録
                 select.addEventListener('change', changeSelect);
                 numpl.appendChild(select);
             } else {
-                // 数字表示
+                // 初期問題から入っている固定数字を表示
                 numpl.textContent = numberData[i][j];
             }
             cell.appendChild(numpl);
         }
     }
-    // 指定した親要素に加える
+
+    // 親要素にテーブルを追加し、重複エラーチェックを実行
     document.getElementById(parentId).appendChild(table);
+    checkDuplicateCells();
 }
 
-// selectの値が変わったときの処理
+// ユーザーがセレクトボックスの値を変更したときの処理
 function changeSelect(event){
-    //alert(event.target.value);
-    //alert(event.target.id); //inp0#3
     let idString = event.target.id.substr(3);
     let id = idString.split(IdSeparator);
     numberData[id[0]][id[1]] = Number(event.target.value);
 
-    // 完成チェック
-    //alert('numberData= ' + numberData);
-    let bool = true;
-    for(let i = 0; i < 9; i++){
-        let rowData = getRowData(i);
-        //alert(i + '   calculation(rowData)= ' + calculation(rowData));
-        if(calculation(rowData) != 45){
-            bool = false;
-        }
+    // 手動操作したら前回のヒント強調を解除する
+    if(lastHintCell){
+        let prevCell = document.getElementById(lastHintCell.row + IdSeparator + lastHintCell.col);
+        if(prevCell) prevCell.classList.remove('hint-cell');
+        lastHintCell = null;
     }
-    for(let j = 0; j < 9; j++){
-        let colData = getColData(j);
-        //alert(j + '   calculation(colData)= ' + calculation(colData));
-        if(calculation(colData) != 45){
-            bool = false;
-        }
-    }
-    for(let i = 0; i < 9; i++){
-        for(let j = 0; j < 9; j++){
-            let boxData = getBoxData(getBoxNo(i, j));
-            if(calculation(boxData) != 45){
-                bool = false;
-            }
-        }
-    }
-    if(bool){
-        let si = document.getElementById('successImage');
-        si.style.display = 'block';
+
+    // 重複エラーのハイライトを更新
+    checkDuplicateCells();
+
+    // 完成チェック（完成ならクリア演出を表示、未完成・修正時は非表示にする）
+    if(isBoardComplete()){
+        showClearEffect();
+    } else {
+        hideClearEffect();
     }
 }
 
-// ボタンアクション設定
+// 盤面全体の重複（行・列・3×3ボックス）をチェックして赤色クラスを付け外しする
+function checkDuplicateCells(){
+    for(let i = 0; i < 9; i++){
+        for(let j = 0; j < 9; j++){
+            let cell = document.getElementById(i.toString() + IdSeparator + j.toString());
+            if(!cell) continue;
+
+            let val = numberData[i][j];
+            if(val === 0){
+                cell.classList.remove('error-cell');
+                continue;
+            }
+
+            let isDuplicate = false;
+
+            // 同じ行の重複チェック
+            for(let c = 0; c < 9; c++){
+                if(c !== j && numberData[i][c] === val){
+                    isDuplicate = true;
+                    break;
+                }
+            }
+
+            // 同じ列の重複チェック
+            if(!isDuplicate){
+                for(let r = 0; r < 9; r++){
+                    if(r !== i && numberData[r][j] === val){
+                        isDuplicate = true;
+                        break;
+                    }
+                }
+            }
+
+            // 同じ3×3ボックスの重複チェック
+            if(!isDuplicate){
+                let box = getBoxNo(i, j);
+                let startRow = Math.floor(box / 3) * 3;
+                let startCol = (box % 3) * 3;
+                for(let r = startRow; r < startRow + 3; r++){
+                    for(let c = startCol; c < startCol + 3; c++){
+                        if((r !== i || c !== j) && numberData[r][c] === val){
+                            isDuplicate = true;
+                            break;
+                        }
+                    }
+                    if(isDuplicate) break;
+                }
+            }
+
+            if(isDuplicate){
+                cell.classList.add('error-cell');
+            } else {
+                cell.classList.remove('error-cell');
+            }
+        }
+    }
+}
+
+// 盤面が完成しているか（空きマス0個 かつ 重複エラー0個）を返す
+function isBoardComplete(){
+    for(let i = 0; i < 9; i++){
+        for(let j = 0; j < 9; j++){
+            if(numberData[i][j] === 0){
+                return false;
+            }
+        }
+    }
+    return document.querySelectorAll('#numberplaceGrid .error-cell').length === 0;
+}
+
+
+// ==================================================
+// クリア演出（ウェーブ・カード・紙吹雪）
+// ==================================================
+
+// クリア演出（盤面ウェーブ → カード表示＋紙吹雪）を開始する
+function showClearEffect(){
+    // すでに予約中・表示中なら二重実行を防ぐ
+    const overlay = document.getElementById('clearOverlay');
+    if(!overlay || overlay.classList.contains('is-show') || clearTimerId !== null) return;
+
+    // 1. 盤面全体を左上から右下へ斜めに光らせる
+    const grid = document.getElementById('numberplaceGrid');
+    if(grid){
+        grid.classList.add('is-cleared');
+        for(let i = 0; i < 9; i++){
+            for(let j = 0; j < 9; j++){
+                const cell = document.getElementById(i.toString() + IdSeparator + j.toString());
+                if(cell){
+                    cell.style.animationDelay = ((i + j) * 0.04).toString() + 's';
+                }
+            }
+        }
+    }
+
+    // 2. ウェーブが見終わった頃にクリアカードと紙吹雪を表示する
+    clearTimerId = setTimeout(function(){
+        clearTimerId = null;
+        overlay.classList.add('is-show');
+        overlay.setAttribute('aria-hidden', 'false');
+        startConfetti();
+    }, 650);
+}
+
+// クリア演出を閉じて紙吹雪・ウェーブをリセットする
+function hideClearEffect(){
+    if(clearTimerId !== null){
+        clearTimeout(clearTimerId);
+        clearTimerId = null;
+    }
+
+    const overlay = document.getElementById('clearOverlay');
+    if(overlay){
+        overlay.classList.remove('is-show');
+        overlay.setAttribute('aria-hidden', 'true');
+    }
+
+    const grid = document.getElementById('numberplaceGrid');
+    if(grid){
+        grid.classList.remove('is-cleared');
+    }
+
+    stopConfetti();
+}
+
+// 紙吹雪アニメーションを開始する（canvas使用・外部ライブラリ不要）
+function startConfetti(){
+    const canvas = document.getElementById('confettiCanvas');
+    if(!canvas) return;
+
+    // 既存アニメーションが残っていれば停止してから作り直す
+    stopConfetti();
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const colors = ['#f59e0b', '#fbbf24', '#ec4899', '#6366f1', '#10b981', '#38bdf8'];
+    const particles = [];
+    const count = 90;
+
+    // 各紙吹雪の初期位置・サイズ・色・速度・回転をランダム設定
+    for(let i = 0; i < count; i++){
+        particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * -canvas.height,
+            w: 6 + Math.random() * 6,
+            h: 8 + Math.random() * 6,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            speedY: 2.2 + Math.random() * 2.8,
+            speedX: (Math.random() - 0.5) * 1.4,
+            angle: Math.random() * 360,
+            spin: (Math.random() - 0.5) * 8,
+            swayPhase: Math.random() * Math.PI * 2
+        });
+    }
+
+    // 毎フレームの描画ループ
+    function animate(){
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for(let i = 0; i < particles.length; i++){
+            const p = particles[i];
+            p.y += p.speedY;
+            p.swayPhase += 0.04;
+            p.x += p.speedX + Math.sin(p.swayPhase) * 0.7;
+            p.angle += p.spin;
+
+            // 画面下まで落ちたら上から再登場
+            if(p.y > canvas.height + 20){
+                p.y = -20;
+                p.x = Math.random() * canvas.width;
+            }
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.angle * Math.PI) / 180);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+        }
+
+        confettiAnimationId = requestAnimationFrame(animate);
+    }
+
+    confettiAnimationId = requestAnimationFrame(animate);
+}
+
+// 紙吹雪アニメーションを停止してキャンバスを消去する
+function stopConfetti(){
+    if(confettiAnimationId !== null){
+        cancelAnimationFrame(confettiAnimationId);
+        confettiAnimationId = null;
+    }
+    const canvas = document.getElementById('confettiCanvas');
+    if(canvas){
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+}
+
+
+// ==================================================
+// ボタン設定・初期化・画面サイズ調整
+// ==================================================
+
+// 各メニューボタンおよびクリアオーバーレイのクリックイベントを設定する
 function makeButtonAction(){
-    // やり直す
+    // RESETボタン：選択中の問題を初期状態に戻す
     let resetButton = document.getElementById('reset');
     resetButton.addEventListener('click', function(event){
         drawingTable();
     });
 
-    // ヒント
+    // HINTボタン：論理的に確定できるマスを1つだけ埋め、完成時はクリア演出を出す
     let hintButton = document.getElementById('hint');
     hintButton.addEventListener('click', function(event){
         event.preventDefault();
         solver();
+        if(isBoardComplete()) showClearEffect();
     });
 
-    // ソルバー
+    // SOLVERボタン：解けるところまで自動で埋め、完成時はクリア演出を出す
     let solverButton = document.getElementById('solver');
     solverButton.addEventListener('click', function(event){
         event.preventDefault();
         loopSolver();
+        if(isBoardComplete()) showClearEffect();
     });
 
-    // ジェネレータ
+    // GENERATORボタン：メッセージを表示して他操作を無効化したうえで新しい問題を自動生成する
     let generatorButton = document.getElementById('generator');
     generatorButton.addEventListener('click', function(event){
         event.preventDefault();
-        generator();
-    })
 
+        let statusMessage = document.getElementById('statusMessage');
+
+        // 1. 生成中メッセージの表示と操作の無効化
+        statusMessage.style.display = 'block';
+        setControlsDisabled(true);
+
+        // 2. ブラウザに画面描画のタイミングを渡してから問題生成を実行
+        setTimeout(function(){
+            try {
+                generator();
+            } finally {
+                // 3. 完了後（エラー発生時も含む）に操作を有効化しメッセージを非表示にする
+                setControlsDisabled(false);
+                statusMessage.style.display = 'none';
+            }
+        }, 30);
+    });
+
+    // クリアカードの「盤面を見る」ボタン
+    let clearCloseBtn = document.getElementById('clearCloseBtn');
+    if(clearCloseBtn){
+        clearCloseBtn.addEventListener('click', function(){
+            hideClearEffect();
+        });
+    }
+
+    // クリアカードの「新しい問題へ」ボタン（既存のGENERATOR処理をそのまま流用）
+    let clearNextBtn = document.getElementById('clearNextBtn');
+    if(clearNextBtn){
+        clearNextBtn.addEventListener('click', function(){
+            hideClearEffect();
+            document.getElementById('generator').click();
+        });
+    }
+
+    // クリアオーバーレイの背景クリックでも閉じられるようにする
+    let clearOverlay = document.getElementById('clearOverlay');
+    if(clearOverlay){
+        clearOverlay.addEventListener('click', function(event){
+            if(event.target === clearOverlay){
+                hideClearEffect();
+            }
+        });
+    }
 }
 
-// HTML読み込み後、自動実行
+// ページ読み込み完了時の初期化処理
 function onLoad(){
-    // 問題選択肢作成
+    // 問題番号セレクトボックスに問題数分の選択肢を追加
     for(let i = 1; i <= numberDataArray.length; i++){
         let option = document.createElement("option");
         option.text = i;
         option.value = i;
-        // selectタグの子要素にoptionタグを追加する
         dataNumber.appendChild(option);
     }
 
-    // グリッドの動的作成
+    // クリア演出カード内の成功画像のパスを設定
+    let simage = document.getElementById('simage');
+    if(simage) simage.src = SuccessImageSrc;
+
+    // 初期盤面の描画
     drawingTable();
 
-    // ボタンアクション
+    // ボタンイベントの登録
     makeButtonAction();
-
 }
 
-// 問題表示
+// 選択された問題番号の盤面を読み込んで新規描画する
 function drawingTable(){
-    // 成功イメージエリア削除
-    let parent = document.getElementById('successImage');
-    while(parent.firstChild){
-      parent.removeChild(parent.firstChild);
+    // ヒント強調位置をクリア
+    lastHintCell = null;
 
-    }
-    // 描画エリア削除
-    parent = document.getElementById('mainScreen');
+    // 盤面描画エリアの子要素を削除
+    let parent = document.getElementById('mainScreen');
     while(parent.firstChild){
-      parent.removeChild(parent.firstChild);
+        parent.removeChild(parent.firstChild);
     }
 
-    // 初期化
+    // 表示状態（クリア演出）を初期化
     resetData();
 
-    // 問題設定
-    dataNo = parseFloat (dataNumber.value);
+    // 問題番号に応じた盤面データのディープコピー
+    dataNo = parseFloat(dataNumber.value);
     if(isNaN(dataNo)){
         numberData = [
             [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
@@ -1044,56 +881,40 @@ function drawingTable(){
             [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ]
         ];
     } else {
-        // ポインターコピーなので、元データも書き換わってしまう
-        // JavaScriptでは、配列はオブジェクトの一つであり、オブジェクトは参照渡しになるため、配列も参照渡しになります。
-        // したがって、変数にはオブジェクトの参照が格納されています。
-        // JSON.parse(JSON.stringify(object))は、JavaScriptのオブジェクトをディープコピー（深いコピー）するための一般的な手法
         numberData = JSON.parse(JSON.stringify(numberDataArray[dataNo - 1]));
     }
 
-    // 表示サイズの計算
+    // 初期問題データを保存（固定マス判定用）
+    initialNumberData = JSON.parse(JSON.stringify(numberData));
+
+    // 画面サイズに合わせたズーム倍率計算
     zoomCalc();
 
-    // 問題の動的作成
+    // 盤面テーブルの生成
     makeTable('mainScreen');
 }
 
-// 初期化
+// クリア演出を非表示にする
 function resetData(){
-    // 成功画像非表示
-    let si = document.getElementById('successImage');
-    si.style.display = 'none';
+    hideClearEffect();
 }
 
-// 表示倍率計算
+// ウィンドウサイズに合わせて盤面の縮小率(zoom)を計算して適用する
 function zoomCalc(){
-    // 表示サイズの計算
     let mainScreen = document.getElementById('mainScreen');
     let bw = window.innerWidth;
-    let bh = window.innerHeight - 240;          //230は表題やボタンなどの縦幅による
-    let gridw = numberData[0].length * 110;     //110は実際にやってみた感じで
-    let gridh = numberData.length * 110;        //110は実際にやってみた感じで
-    //alert("numberData[0].length=" + numberData[0].length + "   numberData.length=" + numberData.length)
+    let bh = window.innerHeight - 240;
+    let gridw = numberData[0].length * 110;
+    let gridh = numberData.length * 110;
 
-    // 表示倍率計算
     for(let i = 2; i > 0; i = i - 0.01){
-      if( gridw * i < bw && gridh * i < bh){
-        zoom = i;
-        break;
-      }
+        if(gridw * i < bw && gridh * i < bh){
+            zoom = i;
+            break;
+        }
     }
     if(zoom < 0 || zoom > 1) zoom = 1.0;
-    //alert("bw=" + bw + "  gridw=" + gridw * zoom + "  bh=" + bh + " gridh=" + gridh * zoom + " zoom=" + zoom);
-    mainScreen.style.transformOrigin = 'top left';
-    mainScreen.style.transform ='scale(' + zoom.toString() + ',' + zoom.toString() + ')';
 
-    // 成功イメージ
-    let successImageDiv = document.getElementById('successImage');
-    successImageDiv.style.display = 'none';
-    let img = document.createElement('img');
-    img.setAttribute('id', 'simage');
-    img.src = SuccessImageSrc;
-    img.style.height = (gridw * zoom * 0.5).toString() + 'px';
-    img.style.width = (gridw * zoom * 0.5).toString() + 'px';
-    successImageDiv.appendChild(img);
+    mainScreen.style.transformOrigin = 'top left';
+    mainScreen.style.transform = 'scale(' + zoom.toString() + ',' + zoom.toString() + ')';
 }

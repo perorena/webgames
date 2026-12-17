@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html>
+<html lang="ja">
 <head>
-        <base target="_top">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta charset="UTF-8">
-        <title>ナンバープレイス</title>
-        <!-- CSS -->
-        <link type="text/css" rel="stylesheet" href="./NumberPlace.css">
+    <base target="_top">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <title>ナンバープレイス</title>
+    <!-- スタイルシート読み込み -->
+    <link type="text/css" rel="stylesheet" href="./NumberPlace.css">
 </head>
 <body>
+    <!-- ヘッダー・操作メニューエリア -->
     <table id="main_table">
         <tr>
             <td id="title">
@@ -23,35 +24,59 @@
         </tr>
         <tr>
             <td id="number">
+                <!-- 登録済み問題の選択ドロップダウン -->
                 <label>&emsp;<ruby>問題<rt>もんだい</rt></ruby>を<ruby>選<rt>えら</rt></ruby>んでください。
                     <select id="dataNumber">
                         <option value="" selected></option>
                     </select>
                 </label>
                 <br>
+                <!-- 自動生成時の空きマス目安数の選択ドロップダウン -->
                 <label>&emsp;<ruby>空<rt>あ</rt></ruby>き<ruby>目安<rt>めやす</rt></ruby><ruby>数<rt>すう</rt></ruby>を<ruby>選<rt>えら</rt></ruby>んでください。
                     <select id="spaceNumber">
-                        <option value="10" >10</option>
-                        <option value="20" >20</option>
+                        <option value="10">10</option>
+                        <option value="20">20</option>
                         <option value="30" selected>30</option>
-                        <option value="40" >40</option>
-                        <option value="50" >50</option>
+                        <option value="40">40</option>
+                        <option value="50">50</option>
                     </select>
                 </label>
             </td>
         </tr>
         <tr>
             <td>
+                <!-- 操作ボタン群（#generator にも menu_button クラスを適用） -->
                 <button id="reset" class="menu_button" type="button" value="RESET"><ruby>RESET<rt>りせっと</rt></ruby></button>
                 <button id="hint" class="menu_button" type="button" value="HINT"><ruby>HINT<rt>ヒント</rt></ruby></button>
                 <button id="solver" class="menu_button" type="button" value="SOLVER"><ruby>SOLVER<rt>ソルバー</rt></ruby></button>
-                <button id="generator" class="" type="button" value="GENERATOR"><ruby>GENERATOR<rt>ジェネレーター</rt></ruby></button>
+                <button id="generator" class="menu_button" type="button" value="GENERATOR"><ruby>GENERATOR<rt>ジェネレーター</rt></ruby></button>
             </td>
         </tr>
     </table>
-    <div id="successImage"></div>
+
+    <!-- 問題生成中メッセージ表示エリア -->
+    <div id="statusMessage" style="display: none;">問題を生成中です...しばらくお待ちください</div>
+
+    <!-- クリア時の演出オーバーレイ（紙吹雪＋メッセージカード） -->
+    <div id="clearOverlay" class="clear-overlay" aria-hidden="true">
+        <canvas id="confettiCanvas"></canvas>
+        <div class="clear-card">
+            <!-- 画像がない・読み込めない場合もレイアウトが崩れないよう onerror で非表示にする -->
+            <img id="simage" alt="CLEAR!" onerror="this.style.display='none';">
+            <div class="clear-badge">STAGE CLEAR</div>
+            <div class="clear-title">おめでとうございます！</div>
+            <div class="clear-subtitle">すべてのマスが正しく埋まりました</div>
+            <div class="clear-actions">
+                <button id="clearCloseBtn" class="clear-btn secondary" type="button">盤面を見る</button>
+                <button id="clearNextBtn" class="clear-btn primary" type="button">新しい問題へ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ナンプレ盤面（9×9グリッド）の描画エリア -->
     <div id="mainScreen"></div>
-    <!-- JavaScript -->
+
+    <!-- JavaScript読み込み（問題データ → メイン処理の順） -->
     <script type="text/javascript" src="./NumberPlaceData.js"></script>
     <script type="text/javascript" src="./NumberPlace.js"></script>
 </body>

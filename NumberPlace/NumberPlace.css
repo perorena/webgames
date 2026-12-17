@@ -1,5 +1,5 @@
-/* メインテーブル*/
-#main_table{
+/* メインテーブル（ヘッダー・操作部） */
+#main_table {
     width: 100%;
     table-layout: fixed;
 }
@@ -14,25 +14,17 @@
     border-radius: 20px;
 }
 
-/* タイトル行 */
+/* タイトル文字 */
 #title_line {
     font-weight: bold;
     font-size: x-large;
     border: 0px;
-    margin:0px;
+    margin: 0px;
     padding: 0px;
     letter-spacing: 1px;
 }
 
-/* 操作説明文 */
-#explanation {
-    text-align: left;
-    background-color: #fff;
-    font-size: 100%;
-    border: 0px;
-}
-
-/* 問題選択 */
+/* 問題・空き目安数の選択エリア */
 #number {
     height: 65px;
     vertical-align: top;
@@ -41,7 +33,7 @@
     padding: 0px;
 }
 
-/* メニューボタンなど */
+/* メニューボタン共通スタイル */
 .menu_button {
     width: 61px;
     height: 55px;
@@ -55,27 +47,19 @@
     font-size: small;
 }
 
+/* ジェネレーターボタン（文字数が長いため横幅のみ上書き） */
 #generator {
     width: 122px;
-    height: 55px;
-    padding: 0px;
-    margin: 0px;
-    text-align: center;
-    vertical-align: middle;
-    border-radius: 5px;
-    background-color: #eee;
-    font-weight: bold;
-    font-size: small;
 }
 
-/* 遷移用ボタンなど */
+/* 遊び方画面への遷移ボタン */
 .transition_button {
     width: 150px;
     height: 35px;
     border-radius: 20px;
 }
 
-/* ボタン類やゲーム画面でのダブルタップ拡大を防止 */
+/* スマホ操作時のダブルタップ拡大を防止 */
 button,
 .menu_button,
 .transition_button,
@@ -83,16 +67,36 @@ button,
     touch-action: manipulation;
 }
 
-/* 問題番号 */
-#dataNumber,#spaceNumber{
+/* 問題番号・空き目安数セレクトボックスの文字サイズ */
+#dataNumber,
+#spaceNumber {
     font-size: medium;
 }
 
-/* 数字テーブル */
+/* 問題生成中メッセージ */
+#statusMessage {
+    padding: 8px 12px;
+    margin: 6px 0;
+    background-color: #fff3cd;
+    border: 1px solid #ffecb5;
+    border-radius: 5px;
+    color: #664d03;
+    font-weight: bold;
+    text-align: center;
+}
+
+/* 無効化中のボタン・セレクトボックス */
+button:disabled,
+select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ナンプレ盤面テーブル */
 #numberplaceGrid {
     padding: 0px;
     margin: 0px;
-    border-collapse: separate; /*collapse;*/
+    border-collapse: separate;
     border-spacing: 5px;
     text-align: center;
     width: 100%;
@@ -103,6 +107,7 @@ button,
     -moz-user-select: none;
 }
 
+/* 盤面の各マス（セル） */
 #numberplaceGrid td {
     padding: 0px;
     margin: 0px;
@@ -112,36 +117,199 @@ button,
     vertical-align: middle;
 }
 
-/* 入力ボックスselect向け */
+/* ユーザー入力用のセレクトボックス */
 .input {
     width: 85px;
     height: 85px;
+    font-size: 28px;        /* 入力文字のサイズ（お好みで 24px〜32px などに調整） */
     font-weight: normal;
     text-align: center;
-    text-align-last: center; /* 選択した文字を中央寄せ（一部ブラウザ対応） */
+    text-align-last: center;
     padding: 0px;
     margin: 0px;
     border: 1px solid #ccc;
     border-radius: 5px;
     background-color: #fff;
+    /* 右端の「▼」矢印を消して数字を完全な中央揃えにしたい場合は下の2行のコメントを外してください */
+    /* appearance: none; */
+    /* -webkit-appearance: none; */
 }
 
-/* 成功画像エリア */
-#successImage {
-    position: relative;
+/* プルダウンを開いたときの選択肢（1〜9）の文字サイズ（PCブラウザ向け） */
+.input option {
+    font-size: 20px;
 }
 
-/* 成功画像 */
-#simage {
+/* ヒントで確定したマスの強調表示（クリームイエロー） */
+.hint-cell,
+.hint-cell .input {
+    background-color: #fff59d !important;
+}
+
+/* ルール違反（行・列・ブロック内で数字重複）のマスの警告表示（薄赤） */
+.error-cell,
+.error-cell .input {
+    background-color: #ffcdd2 !important;
+    color: #c62828;
+    font-weight: bold;
+}
+
+/* ==================================================
+   クリア演出オーバーレイ
+   ================================================== */
+
+/* 盤面全体を覆う半透明・すりガラス背景 */
+.clear-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+}
+
+/* 表示状態 */
+.clear-overlay.is-show {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* 紙吹雪を描画する全画面キャンバス */
+#confettiCanvas {
     position: absolute;
-    z-index: 1000;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
 }
 
-/* ヒント */
-#hintMessage {
-    font-size: large;
-    border:0px;
-    padding: 0;
-    margin: 0px;
-    vertical-align: middle;
+/* 中央のクリアカード（弾むようにポップインする） */
+.clear-card {
+    position: relative;
+    z-index: 1;
+    width: min(86vw, 360px);
+    padding: 28px 24px 24px;
+    border-radius: 22px;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(238, 242, 255, 0.94));
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 22px 55px rgba(15, 23, 42, 0.35);
+    text-align: center;
+    transform: scale(0.75) translateY(24px);
+    opacity: 0;
+    transition: transform 0.45s cubic-bezier(0.22, 1.4, 0.36, 1), opacity 0.35s ease;
 }
+
+.clear-overlay.is-show .clear-card {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+}
+
+/* 成功画像（カード中央で軽く上下に浮かぶ） */
+#simage {
+    display: block;
+    width: min(46vw, 170px);
+    height: auto;
+    margin: 0 auto 14px;
+    animation: clearFloat 2.4s ease-in-out infinite;
+}
+
+/* ゴールドのバッジ */
+.clear-badge {
+    display: inline-block;
+    padding: 5px 16px;
+    margin-bottom: 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f59e0b, #fbbf24, #f59e0b);
+    color: #fff;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.38);
+}
+
+/* メイン見出し */
+.clear-title {
+    font-size: 22px;
+    font-weight: bold;
+    color: #1e293b;
+    margin-bottom: 6px;
+}
+
+/* サブメッセージ */
+.clear-subtitle {
+    font-size: 13px;
+    color: #64748b;
+}
+
+/* カード下部のボタンエリア */
+.clear-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 22px;
+}
+
+.clear-btn {
+    flex: 1;
+    padding: 11px 14px;
+    border: none;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.clear-btn:active {
+    transform: scale(0.96);
+}
+
+/* 「新しい問題へ」ボタン */
+.clear-btn.primary {
+    background: linear-gradient(135deg, #4f46e5, #6366f1);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+}
+
+/* 「盤面を見る」ボタン */
+.clear-btn.secondary {
+    background-color: #e2e8f0;
+    color: #334155;
+}
+
+/* クリア時の盤面ウェーブ演出（左上から右下へ光が走る） */
+#numberplaceGrid.is-cleared td {
+    animation: cellFlash 0.55s ease both;
+}
+
+@keyframes clearFloat {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-7px);
+    }
+}
+
+@keyframes cellFlash {
+    0% {
+        transform: scale(1);
+        filter: brightness(1);
+    }
+    45% {
+        transform: scale(1.07);
+        filter: brightness(1.18);
+        box-shadow: 0 0 12px rgba(250, 204, 21, 0.75);
+    }
+    100% {
+        transform: scale(1);
+        filter: brightness(1);
+    }
+}
+
