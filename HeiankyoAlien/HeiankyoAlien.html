@@ -16,7 +16,7 @@
                 <span id="title_line">
                     【<ruby>平安京<rt>へいあんきょう</rt></ruby>エイリアン】
                 </span>
-                <br><br>
+                <br class="title_br"><br class="title_br">
                 <span>
                     <button class="transition_button" onclick='window.open("./HeiankyoAlienHelp.html")'><ruby>遊<rt>あそ</rt></ruby>び<ruby>方<rt>かた</rt></ruby></button>
                 </span>
@@ -50,9 +50,12 @@
             </td>
         </tr>
     </table>
-    <div id="gameoverImage"></div>
-    <div id="clearImage"></div>
-    <div id="mainScreen"></div>
+    <!-- 盤面とクリア／ゲームオーバー画像をまとめるラッパー（scale縮小後の余白・横スクロール解消および中央揃え用） -->
+    <div id="boardWrapper">
+        <div id="gameoverImage"></div>
+        <div id="clearImage"></div>
+        <div id="mainScreen"></div>
+    </div>
     <!-- 2行のボタンを1つの親要素（fixed_footer）で包む -->
     <div class="fixed_footer">
         <div class="button_container">

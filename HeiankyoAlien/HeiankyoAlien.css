@@ -3,6 +3,7 @@ body {
     margin: 0;
     padding-bottom: 140px;
     box-sizing: border-box;
+    overflow-x: hidden; /* 意図しない横スクロールを防止 */
 }
 
 /* メインテーブル */
@@ -63,6 +64,18 @@ body {
     font-size: small;
 }
 
+/* ボタン内矢印画像が省スペース表示時にもはみ出さないよう調整 */
+.menu_button img {
+    max-width: 80%;
+    max-height: 80%;
+    vertical-align: middle;
+}
+
+/* 無効化されたボタン（プレイ中のSTARTなど）の見た目を分かりやすくする */
+.menu_button:disabled {
+    opacity: 0.5;
+}
+
 /* 遷移用ボタンなど */
 .transition_button {
     width: 150px;
@@ -94,6 +107,7 @@ button,
 .transition_button,
 .button_container,
 .fixed_footer,
+#boardWrapper,
 #heiankyo {
     touch-action: manipulation;
 }
@@ -101,6 +115,13 @@ button,
 /* 問題番号 */
 #dataNumber {
     font-size: medium;
+}
+
+/* 盤面ラッパー（JSのzoomCalcで縮小後の実サイズを設定し、余白・横スクロールを解消する） */
+#boardWrapper {
+    position: relative;
+    margin: 0 auto;
+    overflow: hidden;
 }
 
 /* 平安京テーブル */
@@ -129,30 +150,368 @@ button,
     vertical-align: middle;
 }
 
-/* ゲームオーバー画像エリア */
+/* ゲームオーバー画像エリア（盤面ラッパーに対して常に中央表示・深紅の暗転オーバーレイ付き） */
 #gameoverImage {
-    position: relative; /* 要素の現在位置を基準に相対位置を指定する */
+    position: absolute; /* boardWrapperを基準に配置する */
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    background: radial-gradient(circle, rgba(70, 5, 15, 0.62) 0%, rgba(5, 0, 5, 0.88) 100%);
+    backdrop-filter: blur(2px) grayscale(65%);
+    -webkit-backdrop-filter: blur(2px) grayscale(65%);
+    z-index: 2000;
+    pointer-events: none;
+}
+
+/* ゲームオーバー表示時のフェードイン */
+#gameoverImage.show {
+    display: flex;
+    animation: gameoverFadeIn 0.45s ease-out forwards;
+}
+
+/* 背後に脈打つ深紅のオーラ */
+.gameover_aura {
+    position: absolute;
+    width: 140%;
+    height: 140%;
+    background: radial-gradient(circle, rgba(220, 20, 60, 0.35) 0%, rgba(120, 0, 20, 0.12) 45%, rgba(0, 0, 0, 0) 70%);
+    animation: gameoverAuraPulse 2.6s ease-in-out infinite;
+    pointer-events: none;
+}
+
+/* 舞い落ちる灰・火の粉レイヤー */
+.gameover_ash_layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* 灰・火の粉の粒 */
+.gameover_ash_piece {
+    position: absolute;
+    top: -10%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    opacity: 0.85;
+    animation-name: gameoverAshFall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+}
+
+/* ゲームオーバー画像・文字をまとめる中央ボックス */
+.gameover_content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 90%;
+    text-align: center;
+    animation: gameoverDropIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ゲームオーバー時のステージ見出し（赤ネオン発光文字） */
+.gameover_banner {
+    font-weight: 900;
+    font-size: clamp(14px, 3.8vmin, 26px);
+    letter-spacing: 0.14em;
+    color: #ffd6d6;
+    text-shadow:
+        0 2px 0 #7a0014,
+        0 0 12px rgba(255, 45, 75, 0.95),
+        0 0 24px rgba(180, 0, 30, 0.8);
+    margin-bottom: 6px;
 }
 
 /* ゲームオーバー画像 */
 #goimage {
-    position: absolute;
-    z-index: 1000;
-    top: 150px;
-    left: 100px;
+    display: block;
+    width: 65%;
+    max-width: 280px;
+    max-height: 45%;
+    height: auto;
+    filter: drop-shadow(0 0 14px rgba(255, 40, 70, 0.8))
+            drop-shadow(0 8px 14px rgba(0, 0, 0, 0.85));
+    animation: gameoverHover 2.4s ease-in-out 0.65s infinite;
 }
 
-/* クリア画像エリア */
+/* 到達ステージ・スコア表示バッジ */
+.gameover_score {
+    margin-top: 8px;
+    padding: 3px 14px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(255, 70, 95, 0.75);
+    color: #ffe8e8;
+    font-weight: bold;
+    font-size: clamp(11px, 2.5vmin, 15px);
+    letter-spacing: 0.06em;
+    box-shadow: 0 0 10px rgba(255, 40, 70, 0.35);
+}
+
+/* リトライ案内テキスト */
+.gameover_subtext {
+    margin-top: 8px;
+    color: #ffb3bc;
+    font-size: clamp(10px, 2.2vmin, 14px);
+    font-weight: bold;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+    animation: clearBlink 1.4s ease-in-out infinite;
+}
+
+/* ゲームオーバー演出用アニメーション定義 */
+@keyframes gameoverFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes gameoverDropIn {
+    0% {
+        opacity: 0;
+        transform: translateY(-28px) scale(1.18);
+    }
+    65% {
+        opacity: 1;
+        transform: translateY(4px) scale(0.98);
+    }
+    82% {
+        transform: translateX(-3px);
+    }
+    92% {
+        transform: translateX(3px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) translateX(0) scale(1);
+    }
+}
+
+@keyframes gameoverHover {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(3px);
+    }
+}
+
+@keyframes gameoverAuraPulse {
+    0%, 100% {
+        transform: scale(0.95);
+        opacity: 0.7;
+    }
+    50% {
+        transform: scale(1.08);
+        opacity: 1;
+    }
+}
+
+@keyframes gameoverAshFall {
+    0% {
+        transform: translateY(0) translateX(0) scale(1);
+        opacity: 0.9;
+    }
+    100% {
+        transform: translateY(520px) translateX(var(--drift, -20px)) scale(0.4);
+        opacity: 0.1;
+    }
+}
+
+/* クリア画像エリア（盤面ラッパーに対して常に中央表示・暗転オーバーレイ付き） */
 #clearImage {
-    position: relative; /* 要素の現在位置を基準に相対位置を指定する */
+    position: absolute; /* boardWrapperを基準に配置する */
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    background: radial-gradient(circle, rgba(20, 15, 45, 0.55) 0%, rgba(0, 0, 0, 0.78) 100%);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    z-index: 2000;
+    pointer-events: none;
+}
+
+/* 表示時のフェードイン */
+#clearImage.show {
+    display: flex;
+    animation: clearFadeIn 0.3s ease-out forwards;
+}
+
+/* 全ステージクリア時はより豪華なゴールド系の背景トーンに */
+#clearImage.all_clear {
+    background: radial-gradient(circle, rgba(90, 55, 10, 0.65) 0%, rgba(10, 5, 25, 0.85) 100%);
+}
+
+/* 背後の回転する後光（サンバースト） */
+.clear_sunburst {
+    position: absolute;
+    width: 180%;
+    height: 180%;
+    background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 223, 100, 0.22) 0deg 15deg,
+        rgba(255, 223, 100, 0) 15deg 30deg
+    );
+    animation: sunburstSpin 12s linear infinite;
+    pointer-events: none;
+}
+
+/* 全ステージクリア時は後光をより明るく速く回転させる */
+#clearImage.all_clear .clear_sunburst {
+    background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 215, 0, 0.35) 0deg 12deg,
+        rgba(255, 215, 0, 0) 12deg 24deg
+    );
+    animation-duration: 8s;
+}
+
+/* クリア画像・文字をまとめる中央ボックス */
+.clear_content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 90%;
+    text-align: center;
+    animation: clearPopIn 0.55s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+
+/* ステージクリア見出し（ゴールド発光文字） */
+.clear_banner {
+    font-weight: 900;
+    font-size: clamp(14px, 3.8vmin, 26px);
+    letter-spacing: 0.1em;
+    color: #fff3b0;
+    text-shadow:
+        0 2px 0 #b86b00,
+        0 0 12px rgba(255, 215, 0, 0.9),
+        0 0 24px rgba(255, 140, 0, 0.7);
+    margin-bottom: 6px;
 }
 
 /* クリア画像 */
 #cimage {
+    display: block;
+    width: 65%;
+    max-width: 280px;
+    max-height: 45%;
+    height: auto;
+    filter: drop-shadow(0 0 12px rgba(255, 230, 120, 0.95))
+            drop-shadow(0 6px 12px rgba(0, 0, 0, 0.6));
+    animation: clearFloat 1.8s ease-in-out 0.55s infinite;
+}
+
+/* スコア表示バッジ */
+.clear_score {
+    margin-top: 8px;
+    padding: 3px 14px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 215, 0, 0.75);
+    color: #ffffff;
+    font-weight: bold;
+    font-size: clamp(11px, 2.6vmin, 16px);
+    letter-spacing: 0.06em;
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.35);
+}
+
+/* 全ステージクリア時の案内テキスト */
+.clear_subtext {
+    margin-top: 8px;
+    color: #ffe8a3;
+    font-size: clamp(10px, 2.2vmin, 14px);
+    font-weight: bold;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    animation: clearBlink 1.4s ease-in-out infinite;
+}
+
+/* 紙吹雪レイヤー */
+.confetti_layer {
     position: absolute;
-    z-index: 1000;
-    top: 150px;
-    left: 100px;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* 紙吹雪の粒 */
+.confetti_piece {
+    position: absolute;
+    top: -12%;
+    width: 8px;
+    height: 12px;
+    border-radius: 2px;
+    opacity: 0.95;
+    animation-name: confettiFall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+}
+
+/* クリア演出用アニメーション定義 */
+@keyframes clearFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes clearPopIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.25) rotate(-6deg);
+    }
+    70% {
+        opacity: 1;
+        transform: scale(1.08) rotate(2deg);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+    }
+}
+
+@keyframes clearFloat {
+    0%, 100% {
+        transform: translateY(0px) scale(1);
+    }
+    50% {
+        transform: translateY(-5px) scale(1.03);
+    }
+}
+
+@keyframes sunburstSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes confettiFall {
+    0% {
+        transform: translateY(0) translateX(0) rotate(0deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(520px) translateX(var(--drift, 20px)) rotate(540deg);
+        opacity: 0.2;
+    }
+}
+
+@keyframes clearBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
 }
 
 /* 各種画像 */
@@ -199,5 +558,50 @@ button,
     left: 0px;
     width: 50px;
     height: 50px;*/
+}
+
+/* スマホ横画面など高さが狭い画面向けの省スペース調整 */
+@media (max-height: 500px) {
+    body {
+        padding-bottom: 96px;
+    }
+
+    #main_table {
+        padding-bottom: 4px;
+    }
+
+    #title {
+        height: auto;
+        padding: 4px 8px;
+        border-radius: 12px;
+    }
+
+    #title_line {
+        font-size: large;
+    }
+
+    .title_br {
+        display: none;
+    }
+
+    .transition_button {
+        width: 110px;
+        height: 28px;
+        margin-left: 8px;
+    }
+
+    #number {
+        height: 28px;
+    }
+
+    .menu_button {
+        width: 54px;
+        height: 38px;
+        font-size: x-small;
+    }
+
+    .button_container {
+        padding: 2px 0;
+    }
 }
 
